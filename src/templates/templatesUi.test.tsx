@@ -28,6 +28,24 @@ function addAShape() {
   });
 }
 
+/**
+ * Puts a Nested Block on the page and drills into it, so the page has work on it and the level
+ * being viewed is an empty child diagram. A template fills a page, so from down here the question
+ * is still about the page — the level in front of the reader is not the one at stake.
+ */
+function drillIntoAnEmptyNestedBlock(): { pageId: string; childId: string } {
+  const pageId = useDocStore.getState().doc.rootDiagramIds[0];
+  let childId = "";
+  act(() => {
+    const { nestedNodeId, childDiagramId } = useDocStore
+      .getState()
+      .addNestedNode({ x: 40, y: 40 }, { w: 200, h: 120 }, "Payments");
+    childId = childDiagramId;
+    useDocStore.getState().navigateInto(nestedNodeId);
+  });
+  return { pageId, childId };
+}
+
 describe("TemplateBrowser", () => {
   beforeEach(resetStore);
 
@@ -103,6 +121,26 @@ describe("TemplateBrowser", () => {
     const s = useDocStore.getState();
     expect(s.doc.diagrams[s.currentDiagramId()].nodes).toHaveLength(1);
   });
+
+  // The level being viewed is an empty child diagram, but the page it belongs to is not empty —
+  // and the page is what a template fills. Reading emptiness off the level instead of the page
+  // would overwrite the page without asking, from inside something that hides it.
+  it("asks first from inside a Nested Block, however empty that level is", async () => {
+    const { pageId, childId } = drillIntoAnEmptyNestedBlock();
+    expect(useDocStore.getState().doc.diagrams[childId].nodes).toHaveLength(0);
+
+    render(<TemplateBrowser query="" />);
+    const card = (await screen.findAllByTestId("nd-template-card-basic-flowchart"))[0];
+
+    await act(async () => {
+      fireEvent.click(card);
+    });
+
+    await waitFor(() => expect(useDocStore.getState().ui.pendingTemplateId).toBe("basic-flowchart"));
+    const after = useDocStore.getState();
+    expect(after.doc.diagrams[pageId].nodes).toHaveLength(1);
+    expect(after.doc.diagrams[childId].nodes).toHaveLength(0);
+  });
 });
 
 describe("ApplyTemplateDialog", () => {
@@ -152,6 +190,48 @@ describe("ApplyTemplateDialog", () => {
     expect(useDocStore.getState().doc.rootDiagramIds).toHaveLength(1);
   });
 
+  // "This page" would be pointing at something the reader cannot see from inside a Nested Block,
+  // and the page it names is the one that would actually be overwritten.
+  it("names the page it would replace when the reader is inside a Nested Block", async () => {
+    addAShape();
+    const pageId = useDocStore.getState().doc.rootDiagramIds[0];
+    act(() => useDocStore.getState().renamePage(pageId, "Order handling"));
+    drillIntoAnEmptyNestedBlock();
+    act(() => useDocStore.getState().askTemplatePlacement("basic-flowchart"));
+    render(<ApplyTemplateDialog />);
+
+    expect(await screen.findByTestId("nd-template-dialog")).toBeInTheDocument();
+    expect(screen.getByTestId("nd-template-replace")).toHaveTextContent("Replace “Order handling”");
+    expect(screen.getByTestId("nd-template-dialog")).toHaveTextContent("lands on the page “Order handling”");
+  });
+
+  it("says “this page” when that is what the reader is looking at", async () => {
+    addAShape();
+    act(() => useDocStore.getState().askTemplatePlacement("basic-flowchart"));
+    render(<ApplyTemplateDialog />);
+
+    expect(await screen.findByTestId("nd-template-dialog")).toBeInTheDocument();
+    expect(screen.getByTestId("nd-template-replace")).toHaveTextContent("Replace this page");
+    expect(screen.getByTestId("nd-template-dialog")).toHaveTextContent("This page already has something on it.");
+  });
+
+  it("replaces the page, not the level being viewed, when the reader is inside a Nested Block", async () => {
+    addAShape();
+    const { pageId, childId } = drillIntoAnEmptyNestedBlock();
+    act(() => useDocStore.getState().askTemplatePlacement("basic-flowchart"));
+    render(<ApplyTemplateDialog />);
+
+    await act(async () => {
+      fireEvent.click(await screen.findByTestId("nd-template-replace"));
+    });
+
+    await waitFor(() => expect(useDocStore.getState().doc.diagrams[pageId].nodes.length).toBeGreaterThan(1));
+    const after = useDocStore.getState();
+    // The child diagram went with the page that owned it, and the reader is back on that page.
+    expect(after.doc.diagrams[childId]).toBeUndefined();
+    expect(after.navStack).toEqual([pageId]);
+  });
+
   it("cancels on the button and on Escape, changing nothing", async () => {
     addAShape();
     act(() => useDocStore.getState().askTemplatePlacement("basic-flowchart"));
@@ -182,6 +262,17 @@ describe("EmptyCanvasPanel", () => {
 
   it("disappears as soon as the page has anything on it", () => {
     addAShape();
+    render(<EmptyCanvasPanel />);
+    expect(screen.queryByTestId("nd-start-panel")).toBeNull();
+  });
+
+  // An empty Nested Block is not an empty canvas: its page holds the block itself, and these
+  // tiles fill a whole page. Offering them a level down would be offering to overwrite work the
+  // reader cannot see, with no dialog in between.
+  it("never shows inside a Nested Block, empty though that level is", () => {
+    const { childId } = drillIntoAnEmptyNestedBlock();
+    expect(useDocStore.getState().doc.diagrams[childId].nodes).toHaveLength(0);
+
     render(<EmptyCanvasPanel />);
     expect(screen.queryByTestId("nd-start-panel")).toBeNull();
   });

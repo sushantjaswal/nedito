@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { getDoc, gotoFirstVisit, gotoFresh, templateLanded } from "./helpers";
+import { getDoc, gotoFirstVisit, gotoFresh, reloadApp, templateLanded } from "./helpers";
 
 // Phase 5 batch T1. The catalogue, the apply transformation and the components are unit-tested
 // under src/templates/; the spec's own acceptance list asks for the three entry points to be
@@ -113,6 +113,66 @@ test.describe("Templates — the apply flow", () => {
     await expect(page.getByTestId("nd-breadcrumb-1")).toHaveText("Validate payment");
     // The port-mapped crossing is what makes the nesting real rather than decorative.
     await expect(page.getByTestId("nd-ghost-links")).toBeVisible();
+  });
+
+  /**
+   * The reported corruption. A template applied from inside a Nested Block landed on the child
+   * diagram, which kept its id while everything in it was replaced — so the parent's ports went
+   * on pointing at inner nodes that were gone. Nothing looked wrong on screen; the document only
+   * gave way on the next load, where the autosave failed validation and was set aside with
+   * "Your last diagram couldn't be restored".
+   */
+  test("a template applied from inside a Nested Block lands on the page and survives a reload", async ({ page }) => {
+    await gotoFresh(page);
+    await page.getByTestId("nd-start-template-flowchart-with-subprocess").click();
+    await templateLanded(page);
+
+    const applied = await getDoc(page);
+    const pageId = applied.rootDiagramIds[0];
+    const nested = applied.diagrams[pageId].nodes.find((n) => n.type === "nested")!;
+    await page.getByTestId(`nd-nested-open-${nested.id}`).click();
+    // Two levels on the breadcrumb: the reproduce starts from here.
+    await expect(page.getByTestId("nd-breadcrumb-1")).toHaveText("Validate payment");
+
+    await page.getByTestId("nd-sidebar-tab-templates").click();
+    await page.getByTestId("nd-template-card-basic-flowchart").first().click();
+    await expect(page.getByTestId("nd-template-dialog")).toBeVisible();
+    // "This page" would name something the reader cannot see from in here, so the dialog says
+    // which page the template is about to take over.
+    await expect(page.getByTestId("nd-template-replace")).toContainText("Replace “Order handling”");
+    await page.getByTestId("nd-template-replace").click();
+
+    // The template filled the page, and the level that was being viewed went with it, so the
+    // reader is carried back out to page level rather than left looking at a deleted diagram.
+    await expect.poll(() => page.evaluate(() => window.__ddStore!.getState().navStack.length)).toBe(1);
+    const replaced = await getDoc(page);
+    expect(replaced.rootDiagramIds).toEqual([pageId]);
+    expect(Object.keys(replaced.diagrams)).toEqual([pageId]);
+    expect(replaced.diagrams[pageId].nodes.some((n) => n.type === "nested")).toBe(false);
+
+    // Wait for the autosave of the replaced document rather than for a stretch of time: the
+    // reported symptom is entirely about what the next load makes of what was written.
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const raw = localStorage.getItem("nedito:autosave");
+          if (!raw) return -1;
+          try {
+            return Object.keys((JSON.parse(raw) as { diagrams?: object }).diagrams ?? {}).length;
+          } catch {
+            return -1;
+          }
+        }),
+      )
+      .toBe(1);
+
+    await reloadApp(page);
+    // The autosave came back, rather than being set aside as unreadable.
+    await expect(page.getByTestId("nd-restored-note")).toContainText("Restored your last diagram");
+    await expect(page.getByTestId("nd-restore-problem")).toHaveCount(0);
+    const restored = await getDoc(page);
+    expect(Object.keys(restored.diagrams)).toHaveLength(1);
+    expect(restored.diagrams[restored.rootDiagramIds[0]].nodes.length).toBeGreaterThan(0);
   });
 
   // Applying the same template twice must not collide ids, which is the whole reason apply

@@ -76,7 +76,10 @@ export function TemplateBrowser({ query }: TemplateBrowserProps) {
     const template = await loadTemplate(id);
     if (!template) return;
     const store = useDocStore.getState();
-    const page = store.doc.diagrams[store.currentDiagramId()];
+    // The page, not the level being viewed: a template fills a page, so it is the page's contents
+    // that decide whether there is anything to lose. Inside a Nested Block an empty child would
+    // otherwise read as "nothing here" and the page behind it would be overwritten unasked.
+    const page = store.doc.diagrams[store.currentPageId()];
     // An empty page takes the template directly; anything else is the user's work, and
     // overwriting it without asking would be the one unforgivable outcome here. Lines alone are
     // work too: a page of free lines has no shapes but is not empty.

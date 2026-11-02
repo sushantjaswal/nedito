@@ -261,6 +261,12 @@ export interface DocStoreState {
   scratchpad: ScratchpadItem[];
 
   currentDiagramId: () => string;
+  /**
+   * The page the reader is on — the bottom of the nav stack, not the top. Drilling into a Nested
+   * Block does not change which page you are on, so anything that acts on a *page* (templates,
+   * page switching, page removal) must ask for this and never for `currentDiagramId()`.
+   */
+  currentPageId: () => string;
   setEditingNodeId: (id: string | null) => void;
   setEditingEdgeId: (id: string | null) => void;
   /** Replaces the whole document (File > Open, File > New, autosave restore). Resets
@@ -606,6 +612,7 @@ export const useDocStore = create<DocStoreState>()(
         scratchpad: readScratchpad(),
 
         currentDiagramId: () => get().navStack[get().navStack.length - 1],
+        currentPageId: () => get().navStack[0],
         // Guarded centrally rather than in each node/edge component: label editing is the one
         // mutation reachable purely by double-clicking the canvas, so one check here closes it
         // for shapes, groups, nested boxes and edge labels at once.
@@ -1548,7 +1555,12 @@ export const useDocStore = create<DocStoreState>()(
         askTemplatePlacement: (templateId) => set((s) => ({ ui: { ...s.ui, pendingTemplateId: templateId } })),
         dismissTemplatePlacement: () => set((s) => ({ ui: { ...s.ui, pendingTemplateId: null } })),
         applyTemplate: (template, mode) => {
-          const { doc, pageId } = applyTemplateToDoc(get().doc, template, mode, get().currentDiagramId());
+          // The page, never `currentDiagramId()`: inside a Nested Block the top of the stack is a
+          // child diagram, and landing a template there replaced the child's contents while the
+          // parent's ports went on pointing at the nodes it used to hold — a document that failed
+          // validation on the next load. A template fills a page, so it lands on the page being
+          // viewed, and the `navStack: [pageId]` below carries the reader back out to it.
+          const { doc, pageId } = applyTemplateToDoc(get().doc, template, mode, get().currentPageId());
           set({
             doc,
             navStack: [pageId],

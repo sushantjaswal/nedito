@@ -8,6 +8,13 @@ import styles from "./ApplyTemplateDialog.module.css";
 export function ApplyTemplateDialog() {
   const pendingId = useDocStore((s) => s.ui.pendingTemplateId);
   const dismiss = useDocStore((s) => s.dismissTemplatePlacement);
+  // A template fills a whole page, so it lands on the page even when the reader is a level or
+  // more down inside a Nested Block. "This page" would then be pointing at something that is not
+  // on screen, so the dialog names the page instead and says why the template is leaving this
+  // level behind.
+  const insideNested = useDocStore((s) => s.navStack.length > 1);
+  const pageTitle = useDocStore((s) => s.doc.diagrams[s.navStack[0]]?.title ?? "");
+  const namesThePage = insideNested && pageTitle.length > 0;
   const [name, setName] = useState("");
 
   useEffect(() => {
@@ -51,7 +58,11 @@ export function ApplyTemplateDialog() {
         data-testid="nd-template-dialog"
       >
         <h2 className={styles.title}>Add “{name}”</h2>
-        <p className={styles.body}>This page already has something on it.</p>
+        <p className={styles.body}>
+          {namesThePage
+            ? `A template fills a whole page. You are inside a Nested Block, so this one lands on the page “${pageTitle}”, which already has something on it.`
+            : "This page already has something on it."}
+        </p>
 
         <div className={styles.choices}>
           {/* Default and focused: the answer that cannot lose anything. */}
@@ -70,7 +81,7 @@ export function ApplyTemplateDialog() {
             onClick={() => void apply("replace-page")}
             data-testid="nd-template-replace"
           >
-            Replace this page
+            {namesThePage ? `Replace “${pageTitle}”` : "Replace this page"}
             <span className={styles.hint}>This can be undone with Ctrl+Z.</span>
           </button>
           <button type="button" className={styles.ghost} onClick={dismiss} data-testid="nd-template-cancel">
