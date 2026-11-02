@@ -137,9 +137,10 @@ test.describe("Templates — the apply flow", () => {
     await page.getByTestId("nd-sidebar-tab-templates").click();
     await page.getByTestId("nd-template-card-basic-flowchart").first().click();
     await expect(page.getByTestId("nd-template-dialog")).toBeVisible();
-    // "This page" would name something the reader cannot see from in here, so the dialog says
-    // which page the template is about to take over.
-    await expect(page.getByTestId("nd-template-replace")).toContainText("Replace “Order handling”");
+    // "This page" would name something the reader cannot see from in here, so the dialog names
+    // both the block in front of them and the page the template would otherwise take over.
+    await expect(page.getByTestId("nd-template-into-nested")).toContainText("Put it inside “Validate payment”");
+    await expect(page.getByTestId("nd-template-replace")).toContainText("Replace the page “Order handling”");
     await page.getByTestId("nd-template-replace").click();
 
     // The template filled the page, and the level that was being viewed went with it, so the
@@ -173,6 +174,64 @@ test.describe("Templates — the apply flow", () => {
     const restored = await getDoc(page);
     expect(Object.keys(restored.diagrams)).toHaveLength(1);
     expect(restored.diagrams[restored.rootDiagramIds[0]].nodes.length).toBeGreaterThan(0);
+  });
+
+  /**
+   * The other half of the same question: from inside a Nested Block the reader may well mean
+   * *this level*, not the page. Filling it keeps the block's id and name, so the parent still
+   * points at it, and unmaps the ports whose inner nodes the template replaced rather than
+   * dropping the external edges on the floor.
+   */
+  test("a template can fill the Nested Block being viewed, leaving the page alone", async ({ page }) => {
+    await gotoFresh(page);
+    await page.getByTestId("nd-start-template-flowchart-with-subprocess").click();
+    await templateLanded(page);
+
+    const applied = await getDoc(page);
+    const pageId = applied.rootDiagramIds[0];
+    const nested = applied.diagrams[pageId].nodes.find((n) => n.type === "nested")!;
+    const childId = nested.childDiagramId;
+    const pageNodesBefore = applied.diagrams[pageId].nodes.length;
+    const crossingBefore = applied.diagrams[pageId].edges.filter((e) => e.source.portId || e.target.portId).length;
+    expect(crossingBefore).toBeGreaterThan(0);
+
+    await page.getByTestId(`nd-nested-open-${nested.id}`).click();
+    await expect(page.getByTestId("nd-breadcrumb-1")).toHaveText("Validate payment");
+
+    await page.getByTestId("nd-sidebar-tab-templates").click();
+    await page.getByTestId("nd-template-card-basic-flowchart").first().click();
+    await expect(page.getByTestId("nd-template-dialog")).toBeVisible();
+    await page.getByTestId("nd-template-into-nested").click();
+
+    // Still inside the same block, which still carries its own name rather than the template's.
+    await expect(page.getByTestId("nd-breadcrumb-1")).toHaveText("Validate payment");
+    await expect
+      .poll(() => page.evaluate(() => window.__ddStore!.getState().doc.diagrams[window.__ddStore!.getState().currentDiagramId()].nodes.length))
+      .toBeGreaterThan(0);
+
+    const filled = await getDoc(page);
+    expect(filled.rootDiagramIds).toEqual([pageId]);
+    expect(filled.diagrams[pageId].nodes).toHaveLength(pageNodesBefore);
+    const block = filled.diagrams[pageId].nodes.find((n) => n.type === "nested")!;
+    expect(block.childDiagramId).toBe(childId);
+    // The links through the block are still there, now waiting to be relinked.
+    expect(filled.diagrams[pageId].edges.filter((e) => e.source.portId || e.target.portId)).toHaveLength(crossingBefore);
+    for (const port of block.ports) expect(port.innerNodeId).toBeUndefined();
+
+    // And it is a document the app will take back, which is the whole point.
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const raw = localStorage.getItem("nedito:autosave");
+          if (!raw) return -1;
+          const parsed = JSON.parse(raw) as { diagrams?: Record<string, { nodes?: unknown[] }> };
+          return Object.keys(parsed.diagrams ?? {}).length;
+        }),
+      )
+      .toBe(2);
+    await reloadApp(page);
+    await expect(page.getByTestId("nd-restored-note")).toContainText("Restored your last diagram");
+    await expect(page.getByTestId("nd-restore-problem")).toHaveCount(0);
   });
 
   // Applying the same template twice must not collide ids, which is the whole reason apply

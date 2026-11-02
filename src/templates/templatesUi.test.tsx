@@ -192,7 +192,7 @@ describe("ApplyTemplateDialog", () => {
 
   // "This page" would be pointing at something the reader cannot see from inside a Nested Block,
   // and the page it names is the one that would actually be overwritten.
-  it("names the page it would replace when the reader is inside a Nested Block", async () => {
+  it("names the block and the page, and offers both, from inside a Nested Block", async () => {
     addAShape();
     const pageId = useDocStore.getState().doc.rootDiagramIds[0];
     act(() => useDocStore.getState().renamePage(pageId, "Order handling"));
@@ -201,8 +201,42 @@ describe("ApplyTemplateDialog", () => {
     render(<ApplyTemplateDialog />);
 
     expect(await screen.findByTestId("nd-template-dialog")).toBeInTheDocument();
-    expect(screen.getByTestId("nd-template-replace")).toHaveTextContent("Replace “Order handling”");
-    expect(screen.getByTestId("nd-template-dialog")).toHaveTextContent("lands on the page “Order handling”");
+    // Both wishes are on offer, each naming what it would touch.
+    expect(screen.getByTestId("nd-template-into-nested")).toHaveTextContent("Put it inside “Payments”");
+    expect(screen.getByTestId("nd-template-replace")).toHaveTextContent("Replace the page “Order handling”");
+    expect(screen.getByTestId("nd-template-dialog")).toHaveTextContent(
+      "inside the Nested Block “Payments”, on the page “Order handling”",
+    );
+    // The one that cannot lose anything still holds the focus.
+    expect(screen.getByTestId("nd-template-new-page")).toHaveFocus();
+  });
+
+  // At page level there is no second wish to ask about, so the extra choice stays away.
+  it("does not offer “inside this Nested Block” at page level", async () => {
+    addAShape();
+    act(() => useDocStore.getState().askTemplatePlacement("basic-flowchart"));
+    render(<ApplyTemplateDialog />);
+
+    expect(await screen.findByTestId("nd-template-dialog")).toBeInTheDocument();
+    expect(screen.queryByTestId("nd-template-into-nested")).toBeNull();
+  });
+
+  it("fills the Nested Block in place, leaving the page and the reader where they are", async () => {
+    addAShape();
+    const { pageId, childId } = drillIntoAnEmptyNestedBlock();
+    const pageNodesBefore = useDocStore.getState().doc.diagrams[pageId].nodes.length;
+    act(() => useDocStore.getState().askTemplatePlacement("basic-flowchart"));
+    render(<ApplyTemplateDialog />);
+
+    await act(async () => {
+      fireEvent.click(await screen.findByTestId("nd-template-into-nested"));
+    });
+
+    await waitFor(() => expect(useDocStore.getState().doc.diagrams[childId].nodes.length).toBeGreaterThan(0));
+    const after = useDocStore.getState();
+    expect(after.doc.diagrams[pageId].nodes).toHaveLength(pageNodesBefore);
+    expect(after.doc.rootDiagramIds).toHaveLength(1);
+    expect(after.navStack).toEqual([pageId, childId]);
   });
 
   it("says “this page” when that is what the reader is looking at", async () => {
