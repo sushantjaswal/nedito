@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { applyTemplate, instantiate, uniquePageTitle } from "./applyTemplate";
 import { loadTemplate } from "./registry";
 import { validateDoc } from "../model/validate";
-import { createEmptyDoc } from "../model/store";
+import { createEmptyDoc, useDocStore } from "../model/store";
 import type { DiagramDocument, NestedNode } from "../model/types";
 
 /** Deterministic ids, so a test can say exactly which ones changed. */
@@ -88,7 +88,7 @@ describe("applyTemplate", () => {
   it("fills an empty page in place, without adding one", async () => {
     const doc = createEmptyDoc();
     const pageId = doc.rootDiagramIds[0];
-    const { doc: next, pageId: landed } = applyTemplate(doc, await flatTemplate(), "into-current", pageId, counter());
+    const { doc: next, diagramId: landed } = applyTemplate(doc, await flatTemplate(), "into-current", pageId, counter());
 
     expect(next.rootDiagramIds).toEqual([pageId]);
     expect(landed).toBe(pageId);
@@ -100,7 +100,7 @@ describe("applyTemplate", () => {
     let doc = createEmptyDoc();
     const first = doc.rootDiagramIds[0];
     doc = applyTemplate(doc, await flatTemplate(), "new-page", first, counter()).doc;
-    const { doc: next, pageId } = applyTemplate(doc, await flatTemplate(), "new-page", first, counter());
+    const { doc: next, diagramId: pageId } = applyTemplate(doc, await flatTemplate(), "new-page", first, counter());
 
     expect(next.rootDiagramIds).toHaveLength(3);
     expect(next.rootDiagramIds[1]).toBe(pageId);
@@ -129,7 +129,7 @@ describe("applyTemplate", () => {
 
   it("names the page after the template", async () => {
     const doc = createEmptyDoc();
-    const { doc: next, pageId } = applyTemplate(doc, await flatTemplate(), "new-page", doc.rootDiagramIds[0], counter());
+    const { doc: next, diagramId: pageId } = applyTemplate(doc, await flatTemplate(), "new-page", doc.rootDiagramIds[0], counter());
     expect(next.diagrams[pageId].title).toBe("Flowchart");
   });
 
@@ -137,7 +137,7 @@ describe("applyTemplate", () => {
     let doc = createEmptyDoc();
     const first = doc.rootDiagramIds[0];
     doc = applyTemplate(doc, await flatTemplate(), "new-page", first, counter()).doc;
-    const { doc: next, pageId } = applyTemplate(doc, await flatTemplate(), "new-page", first, counter());
+    const { doc: next, diagramId: pageId } = applyTemplate(doc, await flatTemplate(), "new-page", first, counter());
     expect(next.diagrams[pageId].title).toBe("Flowchart 2");
   });
 
@@ -146,6 +146,180 @@ describe("applyTemplate", () => {
     const before = JSON.stringify(doc);
     applyTemplate(doc, await flatTemplate(), "new-page", doc.rootDiagramIds[0], counter());
     expect(JSON.stringify(doc)).toBe(before);
+  });
+});
+
+// A template fills a page. Drilling into a Nested Block does not change which page you are on,
+// so a template applied from down there still has to land on the page — the bug this covers
+// landed it on the child diagram instead, keeping that diagram's id while replacing everything
+// in it, so the parent's ports went on pointing at nodes that no longer existed and the document
+// failed validation the next time it was read.
+describe("applying while inside a Nested Block", () => {
+  /**
+   * Loads the nesting template onto the first of two pages and drills into its Nested Block.
+   * The second page is what makes "after the page being viewed" mean something: with one page,
+   * landing a new page at the end and landing it in the right place are the same answer.
+   */
+  async function drilledIn(): Promise<{ pageId: string; childId: string; otherPageId: string }> {
+    useDocStore.getState().loadDoc(createEmptyDoc());
+    useDocStore.getState().applyTemplate(await nestedTemplate(), "into-current");
+
+    const pageId = useDocStore.getState().doc.rootDiagramIds[0];
+    const otherPageId = useDocStore.getState().addPage("Elsewhere");
+    useDocStore.getState().switchPage(pageId);
+
+    const nested = useDocStore
+      .getState()
+      .doc.diagrams[pageId].nodes.find((n): n is NestedNode => n.type === "nested")!;
+    useDocStore.getState().navigateInto(nested.id);
+
+    expect(useDocStore.getState().navStack).toEqual([pageId, nested.childDiagramId]);
+    return { pageId, childId: nested.childDiagramId, otherPageId };
+  }
+
+  it("replace-page replaces the page, not the child diagram being viewed", async () => {
+    const { pageId, childId, otherPageId } = await drilledIn();
+
+    const landed = useDocStore.getState().applyTemplate(await flatTemplate(), "replace-page");
+
+    const { doc, navStack } = useDocStore.getState();
+    expect(landed).toBe(pageId);
+    // The page took the template in place, keeping its place in the page list, and the child
+    // diagram it owned went with it rather than lingering as an orphan whose ports nothing
+    // points at any more.
+    expect(doc.rootDiagramIds).toEqual([pageId, otherPageId]);
+    expect(Object.keys(doc.diagrams).sort()).toEqual([pageId, otherPageId].sort());
+    expect(doc.diagrams[childId]).toBeUndefined();
+    expect(doc.diagrams[pageId].nodes.length).toBeGreaterThan(0);
+    // The level that was being viewed is gone, so the reader is carried back out to the page.
+    expect(navStack).toEqual([pageId]);
+    expect(validateDoc(doc)).toEqual([]);
+  });
+
+  it("new-page adds a page beside the one being viewed, leaving the nesting intact", async () => {
+    const { pageId, childId, otherPageId } = await drilledIn();
+
+    const landed = useDocStore.getState().applyTemplate(await flatTemplate(), "new-page");
+
+    const { doc, navStack } = useDocStore.getState();
+    expect(landed).not.toBe(pageId);
+    expect(landed).not.toBe(childId);
+    // Directly after the page being viewed, not after whatever the nav stack happened to point
+    // at: a child diagram is not a page, and is not a position in the page list either.
+    expect(doc.rootDiagramIds).toEqual([pageId, landed, otherPageId]);
+    expect(doc.diagrams[childId]).toBeDefined();
+    expect(doc.diagrams[pageId].nodes.some((n) => n.type === "nested")).toBe(true);
+    expect(navStack).toEqual([landed]);
+    expect(validateDoc(doc)).toEqual([]);
+  });
+
+  it("into-nested fills the block being viewed and leaves the rest of the page alone", async () => {
+    const { pageId, childId, otherPageId } = await drilledIn();
+    const before = useDocStore.getState().doc.diagrams[pageId].nodes.length;
+
+    const landed = useDocStore.getState().applyTemplate(await flatTemplate(), "into-nested");
+
+    const { doc, navStack } = useDocStore.getState();
+    // The block keeps its id, so the parent's nested node still points at it, and the page itself
+    // is untouched — only what is inside the block changed.
+    expect(landed).toBe(childId);
+    expect(doc.rootDiagramIds).toEqual([pageId, otherPageId]);
+    expect(doc.diagrams[pageId].nodes).toHaveLength(before);
+    expect(doc.diagrams[childId].nodes.length).toBeGreaterThan(0);
+    // The reader stays where they were: the level they filled is the level they are looking at.
+    expect(navStack).toEqual([pageId, childId]);
+    expect(validateDoc(doc)).toEqual([]);
+  });
+
+  // The block's name is its label on the parent and its crumb in the breadcrumb. A template
+  // renaming it would silently rename a shape on a page the reader cannot see.
+  it("into-nested keeps the block's own name rather than taking the template's", async () => {
+    const { pageId, childId } = await drilledIn();
+    const nameBefore = useDocStore.getState().doc.diagrams[childId].title;
+
+    useDocStore.getState().applyTemplate(await flatTemplate(), "into-nested");
+
+    const { doc } = useDocStore.getState();
+    expect(doc.diagrams[childId].title).toBe(nameBefore);
+    expect(doc.diagrams[childId].title).not.toBe("Flowchart");
+    // And the block on the parent still carries that same name.
+    const block = doc.diagrams[pageId].nodes.find((n): n is NestedNode => n.type === "nested")!;
+    expect(block.childDiagramId).toBe(childId);
+  });
+
+  /**
+   * The crux of offering this at all. Filling a block replaces every node a parent's port mapped
+   * to, which is exactly the state that used to corrupt the document. Those ports are *unmapped*
+   * rather than deleted, so the external edge survives and shows inside as a link waiting to be
+   * relinked — the same answer deleting an inner node gives.
+   */
+  it("into-nested unmaps the ports it orphans, keeping the edges that ran through them", async () => {
+    const { pageId, childId } = await drilledIn();
+    const blockBefore = useDocStore
+      .getState()
+      .doc.diagrams[pageId].nodes.find((n): n is NestedNode => n.type === "nested")!;
+    const mappedBefore = blockBefore.ports.filter((p) => p.innerNodeId !== undefined);
+    expect(mappedBefore.length).toBeGreaterThan(0);
+    const edgesBefore = useDocStore
+      .getState()
+      .doc.diagrams[pageId].edges.filter((e) => e.source.portId || e.target.portId).length;
+    expect(edgesBefore).toBeGreaterThan(0);
+
+    useDocStore.getState().applyTemplate(await flatTemplate(), "into-nested");
+
+    const { doc } = useDocStore.getState();
+    const blockAfter = doc.diagrams[pageId].nodes.find((n): n is NestedNode => n.type === "nested")!;
+    // Same block, same child diagram: only its contents were replaced.
+    expect(blockAfter.childDiagramId).toBe(childId);
+    // Every port is still there, every one of them now waiting to be linked.
+    expect(blockAfter.ports.map((p) => p.id)).toEqual(blockBefore.ports.map((p) => p.id));
+    for (const port of blockAfter.ports) expect(port.innerNodeId).toBeUndefined();
+    // The edges that crossed the boundary are still crossing it.
+    expect(doc.diagrams[pageId].edges.filter((e) => e.source.portId || e.target.portId)).toHaveLength(edgesBefore);
+    expect(validateDoc(doc)).toEqual([]);
+  });
+
+  it("into-nested drops what the block itself nested, rather than orphaning it", async () => {
+    const { childId } = await drilledIn();
+    // Give the block a Nested Block of its own, so there is a grandchild to lose.
+    const grandchildId = useDocStore.getState().addNestedNode({ x: 10, y: 10 }, { w: 180, h: 110 }, "Deeper")
+      .childDiagramId;
+    expect(useDocStore.getState().doc.diagrams[grandchildId]).toBeDefined();
+
+    useDocStore.getState().applyTemplate(await flatTemplate(), "into-nested");
+
+    const { doc } = useDocStore.getState();
+    expect(doc.diagrams[grandchildId]).toBeUndefined();
+    expect(doc.diagrams[childId]).toBeDefined();
+    expect(validateDoc(doc)).toEqual([]);
+  });
+
+  it("into-nested brings a nesting template's own children with it", async () => {
+    const { childId } = await drilledIn();
+
+    useDocStore.getState().applyTemplate(await nestedTemplate(), "into-nested");
+
+    const { doc } = useDocStore.getState();
+    const inner = doc.diagrams[childId].nodes.find((n): n is NestedNode => n.type === "nested")!;
+    expect(doc.diagrams[inner.childDiagramId]).toBeDefined();
+    expect(validateDoc(doc)).toEqual([]);
+  });
+
+  it("leaves no port pointing at a node that is no longer there", async () => {
+    await drilledIn();
+    useDocStore.getState().applyTemplate(await nestedTemplate(), "replace-page");
+
+    const { doc } = useDocStore.getState();
+    for (const diagram of Object.values(doc.diagrams)) {
+      for (const node of diagram.nodes) {
+        if (node.type !== "nested") continue;
+        for (const port of node.ports) {
+          if (!port.innerNodeId) continue;
+          expect(doc.diagrams[node.childDiagramId]?.nodes.some((n) => n.id === port.innerNodeId)).toBe(true);
+        }
+      }
+    }
+    expect(validateDoc(doc)).toEqual([]);
   });
 });
 

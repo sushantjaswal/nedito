@@ -138,7 +138,7 @@ describe("port edges survive the operations that re-issue or remove ports", () =
       diagrams: { blank: { id: "blank", title: "Blank", layers: createDefaultLayers(), nodes: [], edges: [] } },
     };
     let n = 0;
-    const { doc, pageId } = applyTemplate(empty, docWithPortEdge(), "into-current", "blank", () => `id${++n}`.padEnd(21, "_"));
+    const { doc, diagramId: pageId } = applyTemplate(empty, docWithPortEdge(), "into-current", "blank", () => `id${++n}`.padEnd(21, "_"));
     const page = doc.diagrams[pageId];
     const edge = page.edges[0];
     const nested = page.nodes.find((x): x is NestedNode => x.type === "nested")!;
