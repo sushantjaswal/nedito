@@ -48,11 +48,15 @@ export function EmptyCanvasPanel() {
 
   const apply = useCallback(async (id: string) => {
     const template = await loadTemplate(id);
-    // The panel only shows on an empty page, so there is nothing to ask about.
+    // The panel only shows on an empty page, viewed at page level, so there is nothing to ask about.
     if (template) useDocStore.getState().applyTemplate(template.doc, "into-current");
   }, []);
 
-  const page = doc.diagrams[navStack[navStack.length - 1]];
+  // The page, not the level being viewed. These tiles fill a whole page, so it is the page's own
+  // contents that decide whether there is anything to lose — and reading them this way is also
+  // what keeps the panel away from inside a Nested Block, where the level in front of the reader
+  // may be empty but the page behind it holds at least the block itself.
+  const page = doc.diagrams[navStack[0]];
   // Never over the first-visit sample: that is its own introduction, and two panels competing
   // for a new user's attention is worse than either alone.
   const visible = !viewerMode && !demoActive && !dismissed && !!page && page.nodes.length === 0 && page.edges.length === 0;
