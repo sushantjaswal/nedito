@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { getDoc, gotoFirstVisit, gotoFresh } from "./helpers";
+import { getDoc, gotoFirstVisit, gotoFresh, templateLanded } from "./helpers";
 
 // The export bug that started this could only be caught by comparing
 // the two renderers against each other, and the unit tests under src/file/ can only see one of
@@ -61,6 +61,11 @@ test.describe("Export parity — the exported SVG matches the canvas", () => {
   test("a curved edge really exports curved, from the canvas the user drew on", async ({ page }) => {
     await gotoFresh(page);
     await page.getByTestId("nd-start-template-mind-map").click();
+    // Applying a template loads its module first, so the click returns long before the diagram
+    // has anything in it. Without this wait the export below runs against an empty page and
+    // finds no edges at all — a failure that reads like "curved edges export straight" but is
+    // really "there was nothing to export yet".
+    await templateLanded(page);
 
     const paths = await page.evaluate(async (mod) => {
       const store = window.__ddStore!.getState() as unknown as {
