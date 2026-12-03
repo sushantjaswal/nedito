@@ -150,12 +150,20 @@ async function collect(page: Page): Promise<Collected> {
         .trim()
         .replace(/^["']|["']$/g, "")
         .toLowerCase();
+    // Chromium serialises the computed justify-content differently across versions: 1.65's
+    // bundled build reports the CSS Box Alignment logical values "flow-start"/"flow-end" where
+    // earlier ones reported "start"/"flex-start". Both mean the same edge in this app's writing
+    // mode (horizontal-tb, left to right), so both map to the physical side the export writes.
+    // Every spelling is listed rather than normalised by prefix, so an unknown value still falls
+    // through to the mismatch report instead of being quietly read as "left".
     const fromJustify: Record<string, string> = {
       "flex-start": "left",
       start: "left",
+      "flow-start": "left",
       center: "center",
       "flex-end": "right",
       end: "right",
+      "flow-end": "right",
     };
     const fromAnchor: Record<string, string> = { start: "left", middle: "center", end: "right" };
     /** The marker a url(#…) reference resolves to in `scope`, or a note saying it resolves to nothing. */

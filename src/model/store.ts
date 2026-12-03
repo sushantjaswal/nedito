@@ -261,6 +261,12 @@ export interface DocStoreState {
   scratchpad: ScratchpadItem[];
 
   currentDiagramId: () => string;
+  /**
+   * The page the reader is on — the bottom of the nav stack, not the top. Drilling into a Nested
+   * Block does not change which page you are on, so anything that acts on a *page* (templates,
+   * page switching, page removal) must ask for this and never for `currentDiagramId()`.
+   */
+  currentPageId: () => string;
   setEditingNodeId: (id: string | null) => void;
   setEditingEdgeId: (id: string | null) => void;
   /** Replaces the whole document (File > Open, File > New, autosave restore). Resets
@@ -606,6 +612,7 @@ export const useDocStore = create<DocStoreState>()(
         scratchpad: readScratchpad(),
 
         currentDiagramId: () => get().navStack[get().navStack.length - 1],
+        currentPageId: () => get().navStack[0],
         // Guarded centrally rather than in each node/edge component: label editing is the one
         // mutation reachable purely by double-clicking the canvas, so one check here closes it
         // for shapes, groups, nested boxes and edge labels at once.
@@ -1548,10 +1555,21 @@ export const useDocStore = create<DocStoreState>()(
         askTemplatePlacement: (templateId) => set((s) => ({ ui: { ...s.ui, pendingTemplateId: templateId } })),
         dismissTemplatePlacement: () => set((s) => ({ ui: { ...s.ui, pendingTemplateId: null } })),
         applyTemplate: (template, mode) => {
-          const { doc, pageId } = applyTemplateToDoc(get().doc, template, mode, get().currentDiagramId());
+          // Which diagram the template lands on is the whole question here, and the two answers
+          // are not interchangeable. Every page mode gets `currentPageId()` and never
+          // `currentDiagramId()`: inside a Nested Block the top of the stack is a child diagram,
+          // and landing a page template there replaced the child's contents while the parent's
+          // ports went on pointing at the nodes it used to hold — a document that failed
+          // validation on the next load. "into-nested" is the one mode that does mean that child
+          // diagram, and it fills it safely, unmapping the ports it orphans.
+          const fillsNested = mode === "into-nested";
+          const target = fillsNested ? get().currentDiagramId() : get().currentPageId();
+          const { doc, diagramId } = applyTemplateToDoc(get().doc, template, mode, target);
           set({
             doc,
-            navStack: [pageId],
+            // Filling the block in front of the reader leaves them looking at it; every other mode
+            // lands on a page, so navigation goes back out to that page.
+            ...(fillsNested ? {} : { navStack: [diagramId] }),
             selection: { nodeIds: [], edgeIds: [] },
             editingNodeId: null,
             editingEdgeId: null,
@@ -1560,7 +1578,7 @@ export const useDocStore = create<DocStoreState>()(
           // back on the next visit and sit on top of it.
           get().dismissDemo();
           set((s) => ({ ui: { ...s.ui, pendingTemplateId: null } }));
-          return pageId;
+          return diagramId;
         },
         requestExportMenu: () => set((s) => ({ ui: { ...s.ui, exportMenuRequest: s.ui.exportMenuRequest + 1 } })),
         setExportHighlight: (on) => set((s) => ({ ui: { ...s.ui, exportHighlight: on } })),
