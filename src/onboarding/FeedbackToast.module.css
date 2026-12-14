@@ -1,12 +1,14 @@
-/* The export reminder's corner (ExportReminderToast.module.css says why: clear of the status bar,
-   the page tabs and the zoom bar), a little higher, since the zoom bar's top sits about 106px up.
-   The two never show together: the prompt waits for the reminder to close. */
+/* The export reminder's corner, at the same height (ExportReminderToast.module.css says why: clear
+   of the zoom bar, and higher with it on a narrow canvas). The two never show together: the
+   prompt waits for the reminder to close. */
 .toast {
-  position: fixed;
+  position: absolute;
   right: 16px;
-  bottom: 116px;
+  bottom: 52px;
   z-index: 60;
   width: 320px;
+  /* The window, not the canvas: on a phone the canvas is narrower than the card, which then
+     reaches left over the shape library rather than shrinking to a column of single words. */
   max-width: calc(100vw - 32px);
   box-sizing: border-box;
   padding: 14px 16px;
@@ -16,6 +18,12 @@
   border-radius: 8px;
   box-shadow: 0 6px 20px rgb(30 39 51 / 18%);
   color: var(--nd-color-ink);
+}
+
+@container (max-width: 660px) {
+  .toast {
+    bottom: 96px;
+  }
 }
 
 .close {
