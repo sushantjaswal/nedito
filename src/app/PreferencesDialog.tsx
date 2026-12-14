@@ -74,7 +74,8 @@ export function PreferencesDialog() {
             Send anonymous usage counts
             <span className={styles.hint}>
               A tally of what gets used, like “a template was applied” or “a PNG was exported”. No ID, no cookie, nothing
-              from your diagram. Starts off if your browser sends Global Privacy Control.
+              from your diagram, never your IP address: only your country, region and network provider come with it.
+              Starts off if your browser sends Global Privacy Control.
             </span>
           </span>
         </label>
