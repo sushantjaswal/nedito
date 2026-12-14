@@ -1,13 +1,17 @@
-/* Bottom-right, but lifted clear of everything already living in that corner: the status bar
-   (~23px), the page tab strip (30px) and the canvas's own zoom controls, which sit 12px up
-   from the canvas floor and are ~28px tall. Landing on the zoom slider would make the reminder
-   cost the user a control they use constantly. */
+/* The canvas's bottom-right corner, lifted clear of its zoom bar: the bar sits 12px up from the
+   canvas floor and is about 30px tall, so its top is about 42px up, and this sits 10px above that.
+   On a canvas under 660px the bar rises 44px to clear the bottom-left chip, and this rises with it.
+   Landing on the zoom slider would make the reminder cost the user a control they use constantly.
+   AppShell places it in the canvas cell, which is the container these measurements are taken in. */
 .toast {
-  position: fixed;
+  position: absolute;
   right: 16px;
-  bottom: 104px;
+  bottom: 52px;
   z-index: 60;
   width: 296px;
+  /* The window, not the canvas: on a phone the canvas is narrower than the card, which then
+     reaches left over the shape library rather than shrinking to a column of single words. */
+  max-width: calc(100vw - 32px);
   padding: 12px 14px 12px 16px;
   background: var(--nd-panel-bg);
   border: 1px solid var(--nd-border-color);
@@ -15,6 +19,12 @@
   border-radius: 6px;
   box-shadow: 0 6px 20px rgb(30 39 51 / 18%);
   color: var(--nd-color-ink);
+}
+
+@container (max-width: 660px) {
+  .toast {
+    bottom: 96px;
+  }
 }
 
 .close {

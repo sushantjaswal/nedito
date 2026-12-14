@@ -83,6 +83,12 @@ export function AppShell({ fromShareLink = false }: AppShellProps = {}) {
           <FindReplacePanel />
           <ImportNoticesPanel />
         </ErrorBoundary>
+        {/* In the canvas's own corner rather than the window's, so they rise with the zoom bar when a
+            narrow canvas lifts it above the bottom-left chip. */}
+        <ErrorBoundary area="a reminder">
+          <ExportReminderToast />
+          <FeedbackToast />
+        </ErrorBoundary>
       </div>
       <div className={styles.pages}>
         <ErrorBoundary area="the page tabs">
@@ -96,8 +102,6 @@ export function AppShell({ fromShareLink = false }: AppShellProps = {}) {
       </div>
       <ErrorBoundary area="a dialog">
         <CoachMarks />
-        <ExportReminderToast />
-        <FeedbackToast />
         <Notice />
         {!fromShareLink && <RestoreOnLoad />}
         <ShortcutsDialog />
