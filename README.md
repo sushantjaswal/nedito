@@ -101,9 +101,11 @@ arriving at a Nested Block's left side puts the shape feeding it on the left.
 - **A few anonymous counts, which you can switch off.** The hosted app tells nedito.app when the
   editor loads, when someone first does something in it, which kind of export they made and which
   template they applied, so we can tell people from bots and see what gets used. No identifier, no
-  cookie, nothing from your diagram; the only other thing kept is the country Cloudflare already
-  reports. Preferences › Send anonymous usage counts turns it off, and a browser that sends Global
-  Privacy Control starts with it off. The share-link viewer sends nothing.\*
+  cookie, nothing from your diagram. Beside each count is kept only what Cloudflare already reports
+  about where it came from: the country, the region (a state or province, never the city) and the
+  network that carried it, by its owner's name, such as a broadband provider or a cloud host. Never
+  your IP address. Preferences › Send anonymous usage counts turns it off, and a browser that
+  sends Global Privacy Control starts with it off. The share-link viewer sends nothing.\*
 - **A question now and then, which you can ignore.** Once in a while, just after an export, a small
   card asks whether Nedito did what you needed. Never on a first visit, at most once a month, and
   never again after "Don't ask again" or two closes. Your answer, and a short line if you choose to
