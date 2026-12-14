@@ -1,6 +1,6 @@
 // The counts the worker accepts: exactly one known event, with only a value it may carry.
 import { describe, expect, it } from "vitest";
-import { EXPORT_KINDS, parseUsageCount, USAGE_BODY_MAX } from "./usageEvents";
+import { checkText, EXPORT_KINDS, FEEDBACK_REASONS, FEEDBACK_TEXT_MAX, parseUsageCount, USAGE_BODY_MAX } from "./usageEvents";
 import { listTemplates } from "../templates/registry";
 
 const body = (o: unknown) => JSON.stringify(o);
@@ -42,5 +42,38 @@ describe("parseUsageCount", () => {
       body({ e: "loaded", app: "0.1.0", pad: "x".repeat(USAGE_BODY_MAX) }),
     ];
     for (const b of refused) expect(parseUsageCount(b), b.slice(0, 60)).toBeNull();
+  });
+});
+
+describe("feedback counts", () => {
+  it("reads the answers and the reasons, a reason with its line", () => {
+    expect(parseUsageCount(body({ e: "feedback", v: "yes", app: "0.1.0" }))).toEqual({ event: "feedback", value: "yes", app: "0.1.0" });
+    expect(parseUsageCount(body({ e: "feedback", v: "no", app: "0.1.0" }))?.value).toBe("no");
+    for (const reason of FEEDBACK_REASONS) expect(parseUsageCount(body({ e: "reason", v: reason, app: "0.1.0" }))?.value).toBe(reason);
+    expect(parseUsageCount(body({ e: "reason", v: "slow", t: " Big diagrams lag ", app: "0.1.0" }))).toEqual({
+      event: "reason",
+      value: "slow",
+      app: "0.1.0",
+      text: "Big diagrams lag",
+    });
+    // 140 characters, counted as characters, not UTF-16 units.
+    expect(parseUsageCount(body({ e: "reason", v: "other", t: "🙂".repeat(FEEDBACK_TEXT_MAX), app: "0.1.0" }))).not.toBeNull();
+  });
+
+  it("refuses a line anywhere but on a reason, too long, empty, or carrying control characters", () => {
+    const refused = [
+      body({ e: "feedback", v: "maybe", app: "0.1.0" }),
+      body({ e: "feedback", v: "yes", t: "great", app: "0.1.0" }),
+      body({ e: "loaded", t: "hi", app: "0.1.0" }),
+      body({ e: "reason", v: "bugs", app: "0.1.0" }),
+      body({ e: "reason", v: "other", t: "x".repeat(FEEDBACK_TEXT_MAX + 1), app: "0.1.0" }),
+      body({ e: "reason", v: "other", t: "   ", app: "0.1.0" }),
+      body({ e: "reason", v: "other", t: 42, app: "0.1.0" }),
+      body({ e: "reason", v: "other", t: "two\nlines", app: "0.1.0" }),
+      body({ e: "reason", v: "other", t: "bell\u0007", app: "0.1.0" }),
+      body({ e: "reason", v: "other", t: "sep x", app: "0.1.0" }),
+    ];
+    for (const b of refused) expect(parseUsageCount(b), b).toBeNull();
+    expect(checkText("  fine  ")).toBe("fine");
   });
 });

@@ -32,7 +32,7 @@ describe("POST /e", () => {
     );
     expect(response.status).toBe(204);
     expect(writeDataPoint).toHaveBeenCalledTimes(1);
-    expect(writeDataPoint).toHaveBeenCalledWith({ indexes: ["exported"], blobs: ["exported", "png", "NZ", "0.1.0"], doubles: [1] });
+    expect(writeDataPoint).toHaveBeenCalledWith({ indexes: ["exported"], blobs: ["exported", "png", "NZ", "0.1.0", ""], doubles: [1] });
     const stored = JSON.stringify(writeDataPoint.mock.calls);
     for (const leak of ["203.0.113.9", "Mozilla", "Wellington", "a=b", "1234"]) expect(stored).not.toContain(leak);
   });
@@ -51,7 +51,7 @@ describe("POST /e", () => {
 
   it("stops reading a body past the limit, whatever Content-Length claims", async () => {
     const { env: e, writeDataPoint } = env();
-    expect((await handleUsage(post("x".repeat(600)), e)).status).toBe(413);
+    expect((await handleUsage(post("x".repeat(1100)), e)).status).toBe(413);
     // A stream that never ends is cut off after the limit rather than read to the end.
     let pulled = 0;
     const endless = new ReadableStream<Uint8Array>({
@@ -74,5 +74,24 @@ describe("POST /e", () => {
   it("still answers when no dataset is bound (a preview deploy)", async () => {
     const response = await handleUsage(post(JSON.stringify({ e: "loaded", app: "0.1.0" })), {});
     expect(response.status).toBe(204);
+  });
+});
+
+describe("POST /e, feedback", () => {
+  it("keeps a reason's typed line, and nothing else beside it", async () => {
+    const { env: e, writeDataPoint } = env();
+    const body = JSON.stringify({ e: "reason", v: "connect", t: "  Lines snap to the wrong side  ", app: "0.1.0" });
+    expect((await handleUsage(post(body, {}, { country: "DE" }), e)).status).toBe(204);
+    expect(writeDataPoint).toHaveBeenCalledWith({
+      indexes: ["reason"],
+      blobs: ["reason", "connect", "DE", "0.1.0", "Lines snap to the wrong side"],
+      doubles: [1],
+    });
+  });
+
+  it("stores a one-tap answer with no line", async () => {
+    const { env: e, writeDataPoint } = env();
+    expect((await handleUsage(post(JSON.stringify({ e: "feedback", v: "yes", app: "0.1.0" })), e)).status).toBe(204);
+    expect(writeDataPoint.mock.calls[0][0].blobs).toEqual(["feedback", "yes", "", "0.1.0", ""]);
   });
 });

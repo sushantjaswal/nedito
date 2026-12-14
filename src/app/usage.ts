@@ -15,7 +15,7 @@
 //     Global Privacy Control.
 import { useDocStore } from "../model/store";
 import { BRAND } from "./brand";
-import { type ExportKind, type UsageEvent } from "./usageEvents";
+import { checkText, FEEDBACK_TEXT_MAX, type ExportKind, type FeedbackAnswer, type FeedbackReason, type UsageEvent } from "./usageEvents";
 import { APP_VERSION } from "./version";
 
 const KEY = `${BRAND.storagePrefix}:usage`;
@@ -65,6 +65,24 @@ export function resetUsageForTests(host?: string): void {
   hostOf = host === undefined ? () => window.location.host : () => host;
 }
 
+/**
+ * Whether feedback has anywhere to go: the hosted app, or the dev server, where the request goes
+ * nowhere but the feedback toast can still be seen and tested.
+ */
+export function feedbackAvailable(): boolean {
+  return reportsFrom(hostOf()) || import.meta.env.DEV;
+}
+
+function post(body: object): void {
+  try {
+    // A beacon survives the page closing, needs no answer, and carries no cookies to a host that
+    // sets none. text/plain keeps it a simple request.
+    navigator.sendBeacon?.(USAGE_ENDPOINT, new Blob([JSON.stringify(body)], { type: "text/plain" }));
+  } catch {
+    // A count that cannot be sent is simply not counted.
+  }
+}
+
 function send(event: UsageEvent, value = ""): void {
   if (!reportsFrom(hostOf())) return;
   if (useDocStore.getState().ui.viewerMode) return;
@@ -73,22 +91,44 @@ function send(event: UsageEvent, value = ""): void {
     if (sentOnce.has(event)) return;
     sentOnce.add(event);
   }
-  const body = JSON.stringify(value ? { e: event, v: value, app: APP_VERSION } : { e: event, app: APP_VERSION });
-  try {
-    // A beacon survives the page closing, needs no answer, and carries no cookies to a host that
-    // sets none. text/plain keeps it a simple request.
-    navigator.sendBeacon?.(USAGE_ENDPOINT, new Blob([body], { type: "text/plain" }));
-  } catch {
-    // A count that cannot be sent is simply not counted.
-  }
+  post(value ? { e: event, v: value, app: APP_VERSION } : { e: event, app: APP_VERSION });
+}
+
+// Feedback is an answer someone chose to give, by tapping it, so it goes even when the counts
+// switch is off; only the hosted app sends it, and never from the share-link viewer.
+function sendAnswer(body: object): void {
+  if (!reportsFrom(hostOf())) return;
+  if (useDocStore.getState().ui.viewerMode) return;
+  post({ ...body, app: APP_VERSION });
+}
+
+/** "Did Nedito do what you needed?": Yes or Not quite. */
+export const sendFeedback = (answer: FeedbackAnswer): void => sendAnswer({ e: "feedback", v: answer });
+
+/** What got in the way, with the line typed beside it if there is one (trimmed, cut to fit). */
+export function sendReason(reason: FeedbackReason, typed = ""): void {
+  // eslint-disable-next-line no-control-regex
+  const flat = typed.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, " ");
+  const text = checkText([...flat.trim()].slice(0, FEEDBACK_TEXT_MAX).join(""));
+  sendAnswer(text ? { e: "reason", v: reason, t: text } : { e: "reason", v: reason });
 }
 
 /** The editor started in this tab. */
 export const countLoaded = (): void => send("loaded");
 /** Someone did something in this tab: an edit, a template, an opened file. */
 export const countActed = (): void => send("acted");
+let afterExport: (() => void) | null = null;
+
+/** What else happens when work leaves the app: the feedback toast's offer (onboarding/feedbackPrompt). */
+export function setAfterExport(listener: (() => void) | null): void {
+  afterExport = listener;
+}
+
 /** Work left the app, and how. */
-export const countExport = (kind: ExportKind): void => send("exported", kind);
+export function countExport(kind: ExportKind): void {
+  send("exported", kind);
+  afterExport?.();
+}
 /** A template was applied, by its id. */
 export const countTemplate = (id: string): void => {
   send("template", id);

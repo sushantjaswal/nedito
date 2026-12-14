@@ -33,6 +33,17 @@ export function showAbout(): void {
   useDocStore.getState().setAboutOpen(true);
 }
 
+/**
+ * Send feedback… (app menu, palette, About): the feedback toast, straight away, whatever the rules
+ * for asking on its own say (onboarding/feedbackPrompt.ts).
+ */
+export function openFeedback(): void {
+  const s = useDocStore.getState();
+  s.setAboutOpen(false);
+  s.setFeedbackOffer(null);
+  s.setFeedbackStep("ask");
+}
+
 /** Opens About at its "Help keep it going" section (app menu and palette › Support). */
 export function showSupport(): void {
   useDocStore.getState().setAboutOpen(true, "support");

@@ -104,6 +104,11 @@ arriving at a Nested Block's left side puts the shape feeding it on the left.
   cookie, nothing from your diagram; the only other thing kept is the country Cloudflare already
   reports. Preferences › Send anonymous usage counts turns it off, and a browser that sends Global
   Privacy Control starts with it off. The share-link viewer sends nothing.\*
+- **A question now and then, which you can ignore.** Once in a while, just after an export, a small
+  card asks whether Nedito did what you needed. Never on a first visit, at most once a month, and
+  never again after "Don't ask again" or two closes. Your answer, and a short line if you choose to
+  type one, go to nedito.app like the counts; nothing else does. Preferences turns the question off,
+  and Send feedback, in the app menu, asks it whenever you like.
 - **Sharing happens only when you choose.** An export is a file you put where you like. A share
   link carries the whole diagram inside the link, in the part after `#`, which browsers never send
   to a server.

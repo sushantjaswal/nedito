@@ -77,6 +77,9 @@ export interface ViewportState {
  * rather than a literal, so the next step to be added is a one-line change instead of a hunt.
  */
 export const TOUR_LAST_STEP = 3;
+
+/** The feedback toast's steps: the question, what got in the way, glad it helped, thanks. */
+export type FeedbackStep = "closed" | "ask" | "down" | "up" | "sent";
 export const TOUR_FINISHED = TOUR_LAST_STEP + 1;
 
 export interface OnboardingState {
@@ -208,6 +211,10 @@ export interface UiState {
   aboutOpen: boolean;
   /** Where About opens: at the top, or scrolled to its support section (app menu › Support). */
   aboutSection: "top" | "support";
+  /** The feedback toast (onboarding/FeedbackToast): closed, or which of its steps is showing. */
+  feedbackStep: FeedbackStep;
+  /** When an offer to ask for feedback was made (onboarding/feedbackPrompt.ts), or null for none pending. */
+  feedbackOfferAt: number | null;
   /** File > Share is open (share/ShareDialog.tsx). */
   shareDialogOpen: boolean;
   /** File > Export to PowerPoint is open (export/pptx/PptxExportDialog.tsx). */
@@ -404,6 +411,8 @@ export interface DocStoreState {
   setPaletteOpen: (open: boolean) => void;
   setPreferencesOpen: (open: boolean) => void;
   setAboutOpen: (open: boolean, section?: "top" | "support") => void;
+  setFeedbackStep: (step: FeedbackStep) => void;
+  setFeedbackOffer: (at: number | null) => void;
   setDiagramBackground: (color: string | undefined) => void;
   setDiagramPageSize: (size: { w: number; h: number } | undefined) => void;
 
@@ -595,6 +604,8 @@ export const useDocStore = create<DocStoreState>()(
           preferencesOpen: false,
           aboutOpen: false,
           aboutSection: "top",
+          feedbackStep: "closed",
+          feedbackOfferAt: null,
           shareDialogOpen: false,
           pptxDialogOpen: false,
           gifDialogOpen: false,
@@ -1612,6 +1623,8 @@ export const useDocStore = create<DocStoreState>()(
         toggleShortcutsDialog: () => set((s) => ({ ui: { ...s.ui, shortcutsDialogOpen: !s.ui.shortcutsDialogOpen } })),
         setPaletteOpen: (open) => set((s) => ({ ui: { ...s.ui, paletteOpen: open } })),
         setPreferencesOpen: (open) => set((s) => ({ ui: { ...s.ui, preferencesOpen: open } })),
+        setFeedbackStep: (step) => set((s) => ({ ui: { ...s.ui, feedbackStep: step } })),
+        setFeedbackOffer: (at) => set((s) => ({ ui: { ...s.ui, feedbackOfferAt: at } })),
         setAboutOpen: (open, section = "top") => set((s) => ({ ui: { ...s.ui, aboutOpen: open, aboutSection: section } })),
         setDiagramBackground: (color) => {
           set({ doc: actions.setDiagramBackground(get().doc, get().currentDiagramId(), color) });

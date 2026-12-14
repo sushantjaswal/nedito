@@ -12,7 +12,8 @@ import { getCanvasInstance, stepZoom } from "../canvas/canvasApi";
 import { addConnectedCopyAndReveal } from "../canvas/addConnectedCopy";
 import { chooseAndInsertImages, pasteFromMenu } from "./insertImage";
 import { markShapesOnSystemClipboard } from "./systemClipboard";
-import { showAbout, showSupport, startQuickTour } from "./helpActions";
+import { openFeedback, showAbout, showSupport, startQuickTour } from "./helpActions";
+import { feedbackAvailable } from "./usage";
 import { convertSelectionAndName } from "../nesting/navigation";
 import { addCommentHere } from "../comments/addComment";
 import { BRAND } from "./brand";
@@ -237,6 +238,9 @@ export function getCommands(): Command[] {
     { id: "preferences", label: "Preferences…", group: "Help", keywords: ["settings", "dark", "theme"], run: () => store().setPreferencesOpen(true) },
     { id: "shortcuts", label: "Keyboard Shortcuts", group: "Help", shortcut: "Ctrl+Shift+K", keywords: ["keys"], run: () => store().toggleShortcutsDialog() },
     { id: "tour", label: "Take the tour", group: "Help", keywords: ["quick tour", "help", "learn"], run: startQuickTour },
+    ...(feedbackAvailable()
+      ? [{ id: "feedback", label: "Send feedback…", group: "Help", keywords: ["suggest", "bug", "idea", "complain", "tell us"], run: openFeedback }]
+      : []),
     {
       id: "support",
       label: `Support ${BRAND.name}`,
