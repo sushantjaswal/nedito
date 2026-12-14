@@ -2,6 +2,7 @@ import { BRAND } from "../app/brand";
 import { saveDocument } from "../file/saveDocument";
 import { useDocStore } from "../model/store";
 import styles from "./ExportReminderToast.module.css";
+import { countExport } from "../app/usage";
 
 // The piece of onboarding that actually prevents data loss. The local-only badge tells people
 // their work lives only in this browser; this is what reminds them at the moment it matters —
@@ -21,6 +22,7 @@ export function ExportReminderToast() {
   const download = () => {
     saveDocument(useDocStore.getState().doc);
     noteExport();
+    countExport("nedito");
   };
 
   return (

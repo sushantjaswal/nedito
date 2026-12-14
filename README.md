@@ -96,9 +96,14 @@ arriving at a Nested Block's left side puts the shape feeding it on the left.
 
 - **No sign-up, no account, no credentials.** Open the app and draw. There is nothing to register
   and nothing to log in to.
-- **Nothing is uploaded.** nedito.app serves the app's own files and nothing else, and it never
-  receives a diagram. The one you are working on is kept in this browser's storage, saved as you go.
-  The app's own code contains no analytics, trackers or telemetry.\*
+- **Your diagrams are never uploaded.** nedito.app never receives a diagram. The one you are working
+  on is kept in this browser's storage, saved as you go.
+- **A few anonymous counts, which you can switch off.** The hosted app tells nedito.app when the
+  editor loads, when someone first does something in it, which kind of export they made and which
+  template they applied, so we can tell people from bots and see what gets used. No identifier, no
+  cookie, nothing from your diagram; the only other thing kept is the country Cloudflare already
+  reports. Preferences › Send anonymous usage counts turns it off, and a browser that sends Global
+  Privacy Control starts with it off. The share-link viewer sends nothing.\*
 - **Sharing happens only when you choose.** An export is a file you put where you like. A share
   link carries the whole diagram inside the link, in the part after `#`, which browsers never send
   to a server.
@@ -227,7 +232,8 @@ variable, or a `nedito-notes` folder beside the project. In a clone without thos
 nothing, and it never blocks or undoes a merge.
 
 Built with React 18, TypeScript, Vite, [React Flow](https://reactflow.dev) and Zustand. The
-production build is static files, served from a Cloudflare Worker (`wrangler.jsonc`).
+production build is static files, served from a Cloudflare Worker (`wrangler.jsonc`) whose only code
+takes the anonymous usage counts (`worker/`).
 
 <details>
 <summary><b>Repository layout</b></summary>
@@ -248,6 +254,7 @@ src/
   templates/      the template catalogue
   styles/         design tokens, global styles, motion
 tests/e2e/        Playwright tests; unit tests sit next to the code they test
+worker/           the hosting worker's one route: the anonymous usage counts
 docs/             the file format, the About copy, audits, and the README's pictures
 examples/         worked example documents, rebuilt and checked by tests
 scripts/          icon generation, the performance measurement, the end-to-end split, the pictures

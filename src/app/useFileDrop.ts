@@ -16,6 +16,7 @@ import { isOpenableFileName, openFile } from "../file/openFile";
 import { extractTextChunk } from "../file/pngChunks";
 import { useDocStore } from "../model/store";
 import { imageFilesIn, insertImageFiles } from "./insertImage";
+import { countActed } from "./usage";
 
 /** Whether a PNG carries a whole Nedito diagram (a `.nedito.png` export). */
 export async function carriesDiagram(file: File): Promise<boolean> {
@@ -30,6 +31,7 @@ function openDocument(file: File): void {
       return;
     }
     useDocStore.getState().loadDoc(result.doc);
+    countActed();
     useDocStore.getState().showImportNotices(result.notices);
   });
 }

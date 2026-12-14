@@ -3,6 +3,7 @@ import { BRAND } from "../app/brand";
 import { useDocStore } from "../model/store";
 import { createShareLink, formatShareSize, type ShareSizeLevel } from "./urlCodec";
 import styles from "./ShareDialog.module.css";
+import { countExport } from "../app/usage";
 
 // The share link dialog: the share link on its own, for when an image isn't
 // what's wanted.
@@ -72,6 +73,7 @@ export function ShareDialog() {
     try {
       await navigator.clipboard.writeText(state.url);
       setCopied(true);
+      countExport("share-link");
     } catch {
       setCopied(false);
     }

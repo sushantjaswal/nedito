@@ -3,6 +3,7 @@ import { saveDocument } from "../file/saveDocument";
 import { useDocStore } from "../model/store";
 import { BRAND } from "./brand";
 import styles from "./LocalOnlyBadge.module.css";
+import { countExport } from "./usage";
 
 // Permanent, always-available disclosure that this app never uploads anything — deliberately a
 // badge rather than a first-run consent modal, so it stays discoverable forever instead of
@@ -45,6 +46,7 @@ export function LocalOnlyBadge() {
   const download = () => {
     saveDocument(useDocStore.getState().doc);
     useDocStore.getState().noteExport();
+    countExport("nedito");
     close(true);
   };
 
@@ -76,8 +78,8 @@ export function LocalOnlyBadge() {
         >
           <h2 className={styles.title}>Your data never leaves this device</h2>
           <p className={styles.body}>
-            {BRAND.name} runs entirely in your browser. There is no account, no server, and no copy of your diagram
-            anywhere but here.
+            {BRAND.name} runs entirely in your browser. There is no account, and no copy of your diagram anywhere but
+            here.
           </p>
           <ul className={styles.list}>
             <li>Clearing browser data will erase your work</li>

@@ -14,6 +14,7 @@ import { diagramToPngBlob } from "../file/pngExport";
 import { renderDiagramSvg } from "../file/svgExport";
 import { createEmptyDoc, TOUR_LAST_STEP, useDocStore } from "../model/store";
 import { BRAND, EDITABLE_PNG_EXT } from "./brand";
+import { countActed, countExport } from "./usage";
 
 // ---------------------------------------------------------------------------- documents
 
@@ -49,6 +50,7 @@ export async function openSelectedFile(file: File): Promise<void> {
     return;
   }
   useDocStore.getState().loadDoc(result.doc);
+  countActed();
   // A best-effort import that changed something says so — after loadDoc, so the converted
   // diagram is already on screen behind the notes, which can then point into it.
   useDocStore.getState().showImportNotices(result.notices);
@@ -62,6 +64,7 @@ export async function openSelectedFile(file: File): Promise<void> {
 export function saveCopy(): void {
   saveDocument(useDocStore.getState().doc);
   useDocStore.getState().noteExport();
+  countExport("nedito");
 }
 
 function current() {
@@ -74,6 +77,7 @@ export async function exportSvg(): Promise<void> {
   const svg = await renderDiagramSvg(diagram, { background: diagram.background ?? "#ffffff", diagrams: s.doc.diagrams, assets: s.doc.assets });
   downloadText(svg, toFilename(diagram.title, ".svg"), "image/svg+xml");
   s.noteExport();
+  countExport("svg");
 }
 
 export async function exportPng(): Promise<void> {
@@ -81,6 +85,7 @@ export async function exportPng(): Promise<void> {
   const blob = await diagramToPngBlob(diagram, { background: diagram.background ?? "#ffffff", scale: 2, diagrams: s.doc.diagrams, assets: s.doc.assets });
   downloadBlob(blob, toFilename(diagram.title, ".png"));
   s.noteExport();
+  countExport("png");
 
   // The export happens first and unconditionally: the user asked for a PNG and gets one. The tip
   // is offered at the one moment it is useful — they are holding a dead picture and about to paste
@@ -101,6 +106,7 @@ export async function exportEditablePng(): Promise<void> {
   const blob = await encodeEditablePng(s.doc, diagram, { background: diagram.background ?? "#ffffff", scale: 2, diagrams: s.doc.diagrams, assets: s.doc.assets });
   downloadBlob(blob, toFilename(diagram.title, EDITABLE_PNG_EXT));
   s.noteExport();
+  countExport("nedito-png");
 }
 
 export async function exportPdf(): Promise<void> {
@@ -108,6 +114,7 @@ export async function exportPdf(): Promise<void> {
   const blob = await diagramToPdfBlob(diagram, { pageSize: diagram.pageSize, scale: 2, diagrams: s.doc.diagrams, assets: s.doc.assets });
   downloadBlob(blob, toFilename(diagram.title, ".pdf"));
   s.noteExport();
+  countExport("pdf");
 }
 
 /**
@@ -137,6 +144,7 @@ export async function makeGif(
     });
     downloadBlob(blob, toFilename(diagram.title, ".gif"));
     s.noteExport();
+    countExport("gif");
     useDocStore.getState().showNotice({
       message: moving
         ? `GIF saved (${Math.max(1, Math.round(blob.size / 1024))} KB). It loops, so it can go straight into a page or a post.`
@@ -160,6 +168,7 @@ export async function exportDocxFile(): Promise<void> {
     const result = await exportDocx(store.doc);
     downloadBlob(result.blob, toFilename(store.doc.meta.title, ".docx"));
     store.noteExport();
+    countExport("docx");
     store.showNotice({
       message: `Exported ${result.figureCount} ${result.figureCount === 1 ? "figure" : "figures"}. The Word file carries the whole diagram inside it, so it can be opened here again.`,
       tone: "info",
@@ -179,6 +188,7 @@ export async function copyImageLink(): Promise<void> {
     s.showNotice({ message: outcome.error ?? "Couldn't copy the image.", tone: "warn", url: outcome.url });
     return;
   }
+  countExport("copy-image");
   if (outcome.level === "too-large") {
     s.showNotice({
       message: "Image copied — but this diagram is too big to travel inside a link, so the pasted image won't be clickable.",
