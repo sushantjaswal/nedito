@@ -206,6 +206,8 @@ export interface UiState {
   preferencesOpen: boolean;
   /** The About dialog, from the app menu or the palette (N4). */
   aboutOpen: boolean;
+  /** Where About opens: at the top, or scrolled to its support section (app menu › Support). */
+  aboutSection: "top" | "support";
   /** File > Share is open (share/ShareDialog.tsx). */
   shareDialogOpen: boolean;
   /** File > Export to PowerPoint is open (export/pptx/PptxExportDialog.tsx). */
@@ -401,7 +403,7 @@ export interface DocStoreState {
   toggleShortcutsDialog: () => void;
   setPaletteOpen: (open: boolean) => void;
   setPreferencesOpen: (open: boolean) => void;
-  setAboutOpen: (open: boolean) => void;
+  setAboutOpen: (open: boolean, section?: "top" | "support") => void;
   setDiagramBackground: (color: string | undefined) => void;
   setDiagramPageSize: (size: { w: number; h: number } | undefined) => void;
 
@@ -592,6 +594,7 @@ export const useDocStore = create<DocStoreState>()(
           paletteOpen: false,
           preferencesOpen: false,
           aboutOpen: false,
+          aboutSection: "top",
           shareDialogOpen: false,
           pptxDialogOpen: false,
           gifDialogOpen: false,
@@ -1609,7 +1612,7 @@ export const useDocStore = create<DocStoreState>()(
         toggleShortcutsDialog: () => set((s) => ({ ui: { ...s.ui, shortcutsDialogOpen: !s.ui.shortcutsDialogOpen } })),
         setPaletteOpen: (open) => set((s) => ({ ui: { ...s.ui, paletteOpen: open } })),
         setPreferencesOpen: (open) => set((s) => ({ ui: { ...s.ui, preferencesOpen: open } })),
-        setAboutOpen: (open) => set((s) => ({ ui: { ...s.ui, aboutOpen: open } })),
+        setAboutOpen: (open, section = "top") => set((s) => ({ ui: { ...s.ui, aboutOpen: open, aboutSection: section } })),
         setDiagramBackground: (color) => {
           set({ doc: actions.setDiagramBackground(get().doc, get().currentDiagramId(), color) });
         },

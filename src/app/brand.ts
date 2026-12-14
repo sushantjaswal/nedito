@@ -38,6 +38,29 @@ export const BRAND: Brand = {
   repository: "https://github.com/sushantjaswal/nedito",
 };
 
+/**
+ * The repository owner's GitHub Sponsors page, worked out from BRAND.repository so the owner's
+ * handle is still written in one place only.
+ */
+export function sponsorsPageOf(repository: string): string | null {
+  const m = /^https:\/\/github\.com\/([^/]+)\/[^/]+\/?$/.exec(repository);
+  return m ? `https://github.com/sponsors/${m[1]}` : null;
+}
+
+/**
+ * Whether the owner has a live GitHub Sponsors listing. Until there is one the page is a 404, so
+ * every "Sponsor" button stays hidden and the support section offers the free ways to help only.
+ * Flip it to true once the listing is approved.
+ */
+const SPONSORS_LISTED = false;
+
+/** Where "Sponsor" leads, or null while there is nowhere to send anyone. */
+export const SPONSOR_URL: string | null = SPONSORS_LISTED ? sponsorsPageOf(BRAND.repository) : null;
+
+/** The repository's issue tracker and its contributing guide, for the support section in About. */
+export const ISSUES_URL = `${BRAND.repository}/issues`;
+export const CONTRIBUTING_URL = `${BRAND.repository}/blob/main/CONTRIBUTING.md`;
+
 /** `https://` + the canonical host: where share links and live-linked images point. */
 export const APP_ORIGIN = `https://${BRAND.host}`;
 

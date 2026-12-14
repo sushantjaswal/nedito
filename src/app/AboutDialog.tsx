@@ -2,8 +2,9 @@
 // docs/about-copy.md's, exactly (AboutDialog.test.tsx holds them to it); the name comes from
 // BRAND, the version from package.json and the file format's version from the format code — none
 // of them written out here. The contact address is BRAND.contact, shown as text to copy — no
-// mailto: link, which did nothing where no mail client is set up. The one link is to the source
-// repository, BRAND.repository (D149).
+// mailto: link, which did nothing where no mail client is set up. Every link leads into the source
+// repository, BRAND.repository: the repository itself, its issues and its contributing guide, plus
+// the owner's Sponsors page once there is one (SPONSOR_URL).
 //
 // It shows the product rather than only describing it: a small Nested Block, "Why this exists?",
 // opens with ⤢ into its own three-box diagram, with a breadcrumb back out — and Esc goes back out
@@ -11,7 +12,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CURRENT_FORMAT_VERSION } from "../file/documentFormat";
 import { useDocStore } from "../model/store";
-import { BRAND } from "./brand";
+import { BRAND, CONTRIBUTING_URL, ISSUES_URL, SPONSOR_URL } from "./brand";
 import styles from "./AboutDialog.module.css";
 import { APP_VERSION } from "./version";
 
@@ -20,12 +21,14 @@ const DEMO_STEPS = ["Too much detail", "Box holds a diagram", "Open to explore"]
 
 export function AboutDialog() {
   const open = useDocStore((s) => s.ui.aboutOpen);
+  const section = useDocStore((s) => s.ui.aboutSection);
   const setOpen = useDocStore((s) => s.setAboutOpen);
   const [inside, setInside] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const openRef = useRef<HTMLButtonElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
+  const supportRef = useRef<HTMLHeadingElement>(null);
   // Where focus goes after the next open or close of the demo; null on the dialog's first render.
   const focusAfter = useRef<"open" | "back" | null>(null);
 
@@ -33,9 +36,17 @@ export function AboutDialog() {
     if (!open) return;
     setInside(false);
     const back = document.activeElement as HTMLElement | null;
-    requestAnimationFrame(() => closeRef.current?.focus());
+    requestAnimationFrame(() => {
+      // From Support: straight to the section, its first link focused, rather than the top.
+      if (section === "support" && supportRef.current) {
+        supportRef.current.scrollIntoView?.({ block: "start" });
+        supportRef.current.parentElement?.querySelector<HTMLElement>("[data-support-link]")?.focus({ preventScroll: true });
+        return;
+      }
+      closeRef.current?.focus();
+    });
     return () => back?.focus?.();
-  }, [open]);
+  }, [open, section]);
 
   useEffect(() => {
     if (focusAfter.current === "back") backRef.current?.focus();
@@ -208,6 +219,46 @@ export function AboutDialog() {
             the headaches and a lot of opinions. The other is Claude, an AI from Anthropic, who wrote most of the code and never
             once complained about the fourth redesign of the right-hand panel. Arguments were had. Mostly about fonts.
           </p>
+
+          <h3 ref={supportRef} className={styles.heading} id="nd-about-support" data-testid="nd-about-support">
+            Help keep it going
+          </h3>
+          <p>
+            {BRAND.name} is free and open source, with no ads, no accounts and no paid tier. Two people make it in their spare
+            time. If it is useful to you, any of these helps:
+          </p>
+          <ul className={styles.list}>
+            {SPONSOR_URL && (
+              <li>
+                <strong>Sponsor on GitHub.</strong>{" "}
+                <a className={styles.link} href={SPONSOR_URL} target="_blank" rel="noopener noreferrer" data-support-link data-testid="nd-about-sponsor">
+                  Monthly or once
+                </a>
+                . It pays for the domain and hosting first, then time.
+              </li>
+            )}
+            <li>
+              <strong>Star it, share it.</strong> A{" "}
+              <a className={styles.link} href={BRAND.repository} target="_blank" rel="noopener noreferrer" data-support-link data-testid="nd-about-star">
+                star on GitHub
+              </a>
+              , or a diagram you made sent to a colleague, is how people find it.
+            </li>
+            <li>
+              <strong>Report a bug or ask for something.</strong>{" "}
+              <a className={styles.link} href={ISSUES_URL} target="_blank" rel="noopener noreferrer" data-testid="nd-about-issues">
+                Open an issue
+              </a>
+              . Missing templates and shapes are welcome too.
+            </li>
+            <li>
+              <strong>Contribute.</strong> Code, a template or a fix to the docs. The{" "}
+              <a className={styles.link} href={CONTRIBUTING_URL} target="_blank" rel="noopener noreferrer" data-testid="nd-about-contributing">
+                contributing guide
+              </a>{" "}
+              says where to start.
+            </li>
+          </ul>
 
           <h3 className={styles.heading}>Tell us what&apos;s missing</h3>
           <p>This is built by two people, and the roadmap is mostly made of things users have asked for.</p>

@@ -9,7 +9,7 @@ import { useDocStore } from "../model/store";
 import pkg from "../../package.json";
 import { AboutDialog } from "./AboutDialog";
 import { AppMenu } from "./AppMenu";
-import { BRAND } from "./brand";
+import { BRAND, CONTRIBUTING_URL, ISSUES_URL, SPONSOR_URL, sponsorsPageOf } from "./brand";
 import { getCommands } from "./commands";
 import { personalWordsIn } from "./personalWords";
 
@@ -24,7 +24,7 @@ function copyBlocks(): string[] {
         .replace(/\{BRAND\.name\}/g, BRAND.name)
         .replace(/\{BRAND\.contact\}/g, BRAND.contact)
         .replace(/\{BRAND\.host\}/g, BRAND.host)
-        .replace(/\[([^\]]+)\]\(\{BRAND\.repository\}\)/g, "$1")
+        .replace(/\[([^\]]+)\]\(\{[A-Za-z_.]+\}\)/g, "$1")
         .replace(/^#+ /, "")
         .replace(/^- /, "")
         .replace(/\*\*([^*]+)\*\*/g, "$1")
@@ -76,14 +76,15 @@ describe("About", () => {
     const page = text(screen.getByTestId("nd-about-dialog"));
     expect(personalWordsIn(page)).toEqual([]);
     expect(screen.getByTestId("nd-about-contact")).toHaveTextContent(BRAND.contact);
-    // A mailto: did nothing where no mail client was set up (user, 2026-10-08). The one link is
-    // to the source repository (D149), opening in a new tab without handing it this page.
-    const links = screen.getByTestId("nd-about-dialog").querySelectorAll("a");
-    expect(links).toHaveLength(1);
-    expect(links[0]).toHaveAttribute("href", BRAND.repository);
-    expect(links[0]).toHaveAttribute("target", "_blank");
-    expect(links[0]).toHaveAttribute("rel", "noopener noreferrer");
-    expect(links[0]).toHaveTextContent("on GitHub");
+    // A mailto: did nothing where no mail client was set up (user, 2026-10-08). Every link leads
+    // into the source repository, opening in a new tab without handing it this page.
+    const links = [...screen.getByTestId("nd-about-dialog").querySelectorAll("a")];
+    expect(links.map((a) => a.getAttribute("href"))).toEqual([BRAND.repository, ISSUES_URL, CONTRIBUTING_URL, BRAND.repository]);
+    for (const a of links) {
+      expect(a).toHaveAttribute("target", "_blank");
+      expect(a).toHaveAttribute("rel", "noopener noreferrer");
+    }
+    expect(screen.getByTestId("nd-about-repository")).toHaveTextContent("on GitHub");
   });
 
   it("the Nested Block opens with ⤢ to the three boxes, and the breadcrumb climbs back out", async () => {
@@ -128,6 +129,46 @@ describe("About", () => {
     (document.body as HTMLElement).focus();
     fireEvent.keyDown(window, { key: "Tab" });
     expect(dialog.contains(document.activeElement)).toBe(true);
+  });
+
+  it("offers no Sponsor button while there is no Sponsors listing to send anyone to", () => {
+    render(<AboutDialog />);
+    openAbout();
+    expect(SPONSOR_URL).toBeNull();
+    expect(screen.queryByTestId("nd-about-sponsor")).toBeNull();
+    expect(text(screen.getByTestId("nd-about-dialog"))).not.toMatch(/sponsor/i);
+  });
+
+  it("works out the Sponsors page from the repository, so the owner's handle is written once", () => {
+    expect(sponsorsPageOf("https://github.com/someone/project")).toBe("https://github.com/sponsors/someone");
+    expect(sponsorsPageOf("https://github.com/someone/project/")).toBe("https://github.com/sponsors/someone");
+    expect(sponsorsPageOf("https://example.com/someone/project")).toBeNull();
+    expect(sponsorsPageOf(BRAND.repository)).toMatch(/^https:\/\/github\.com\/sponsors\/[^/]+$/);
+  });
+
+  it("Support opens About at 'Help keep it going', from the app menu and the palette", async () => {
+    render(
+      <>
+        <AppMenu />
+        <AboutDialog />
+      </>,
+    );
+    await userEvent.click(screen.getByTestId("nd-app-menu-trigger"));
+    await userEvent.click(screen.getByTestId("nd-help-support"));
+    expect(screen.getByTestId("nd-about-dialog")).toBeInTheDocument();
+    expect(useDocStore.getState().ui.aboutSection).toBe("support");
+    await act(() => new Promise<void>((r) => requestAnimationFrame(() => r())));
+    expect(document.activeElement).toBe(screen.getByTestId("nd-about-star"));
+    act(() => useDocStore.getState().setAboutOpen(false));
+    const support = getCommands().find((c) => c.id === "support")!;
+    expect(support.label).toBe(`Support ${BRAND.name}`);
+    expect(support.keywords).toEqual(expect.arrayContaining(["sponsor", "contribute"]));
+    act(() => support.run());
+    expect(useDocStore.getState().ui.aboutSection).toBe("support");
+    // About on its own opens at the top again.
+    act(() => useDocStore.getState().setAboutOpen(false));
+    act(() => getCommands().find((c) => c.id === "about")!.run());
+    expect(useDocStore.getState().ui.aboutSection).toBe("top");
   });
 
   it("opens from the app menu and from the palette's 'about' command", async () => {

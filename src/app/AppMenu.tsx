@@ -1,6 +1,6 @@
 // The app menu — the product name at the top left. What stayed from the
 // File and Help menus once exporting and sharing got buttons of their own: New, Open, Save a copy,
-// the Recent diagrams, Preferences, Keyboard shortcuts, the tour and About. Everything else is in
+// the Recent diagrams, Preferences, Keyboard shortcuts, the tour, Support and About. Everything else is in
 // the command palette (Ctrl+K).
 import { useEffect, useRef, useState } from "react";
 import { OPENABLE_EXTENSIONS } from "../file/openFile";
@@ -9,7 +9,7 @@ import { useDocStore } from "../model/store";
 import { BRAND } from "./brand";
 import { BrandMark } from "./BrandMark";
 import { newDiagram, newFromTemplate, openFilePicker, openSelectedFile, registerOpenInput, saveCopy } from "./fileActions";
-import { showAbout, startQuickTour } from "./helpActions";
+import { showAbout, showSupport, startQuickTour } from "./helpActions";
 import { Menu, MenuDivider, MenuHeading, MenuItem } from "./Menu";
 import menuStyles from "./Menu.module.css";
 import styles from "./TopBar.module.css";
@@ -124,6 +124,7 @@ export function AppMenu() {
                 testId="nd-help-shortcuts"
               />
               <MenuItem label="Take the tour" onSelect={run(startQuickTour)} testId="nd-help-tour" />
+              <MenuItem label={`Support ${BRAND.name}`} onSelect={run(showSupport)} testId="nd-help-support" />
               <MenuItem label={`About ${BRAND.name}`} onSelect={run(showAbout)} testId="nd-help-about" />
             </>
           );

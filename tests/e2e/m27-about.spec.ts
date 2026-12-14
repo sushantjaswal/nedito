@@ -12,9 +12,10 @@ test("typing 'about' in the palette opens it; the version line is read from code
   await expect(dialog).toBeVisible();
   await expect(page.getByTestId("nd-about-version")).toHaveText(/^Version \d+\.\d+\.\d+ · File format v\d+$/);
   await expect(dialog.getByText("Yet another diagram tool. Except this one has a basement.")).toBeVisible();
-  // The contact address is plain text, not a mail link (user, 2026-10-08); the one link is to the
-  // source repository, in a new tab (D149).
-  await expect(dialog.locator("a")).toHaveCount(1);
+  // The contact address is plain text, not a mail link (user, 2026-10-08); every link leads into
+  // the source repository, in a new tab.
+  await expect(dialog.locator("a")).toHaveCount(4);
+  await expect(dialog.locator('a:not([target="_blank"])')).toHaveCount(0);
   await expect(dialog.locator('a[href^="mailto:"]')).toHaveCount(0);
   await expect(page.getByTestId("nd-about-repository")).toHaveAttribute("target", "_blank");
 });
@@ -83,4 +84,16 @@ test("Tell us what's missing: the address is plain text, selected whole with one
   expect(await page.evaluate(() => window.getSelection()?.toString())).toBe("hello@nedito.app");
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
+});
+
+test("Support opens About scrolled to 'Help keep it going', its first link focused", async ({ page }) => {
+  await page.getByTestId("nd-app-menu-trigger").click();
+  await page.getByTestId("nd-help-support").click();
+  await expect(page.getByTestId("nd-about-dialog")).toBeVisible();
+  await expect(page.getByTestId("nd-about-star")).toBeFocused();
+  await expect(page.getByTestId("nd-about-support")).toBeInViewport();
+  // No Sponsors listing yet, so nothing offers to sponsor.
+  await expect(page.getByTestId("nd-about-sponsor")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("nd-about-dialog")).toHaveCount(0);
 });
