@@ -257,6 +257,19 @@ licenses/         the full text of third-party licences NOTICE refers to
 
 </details>
 
+## Support Nedito
+
+Nedito is free and open source, with no ads, no accounts and no paid tier, and two people make it
+in their spare time. If it is useful to you:
+
+- **Star the repository**, or send a diagram you made to a colleague. That is how people find it.
+- **Report a bug or ask for something** in [the issues](../../issues). Missing templates and shapes
+  are welcome too.
+- **Contribute** code, a template or a fix to the docs; the next section says how.
+
+In the app, the menu and the command palette have **Support Nedito**, which opens this list in
+About.
+
 ## Contributing
 
 Bug reports, ideas and pull requests are welcome — [`CONTRIBUTING.md`](CONTRIBUTING.md) has the details, and everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md). For a bug, say what you did, what you expected

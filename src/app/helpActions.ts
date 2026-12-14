@@ -32,3 +32,8 @@ export function startQuickTour(): void {
 export function showAbout(): void {
   useDocStore.getState().setAboutOpen(true);
 }
+
+/** Opens About at its "Help keep it going" section (app menu and palette › Support). */
+export function showSupport(): void {
+  useDocStore.getState().setAboutOpen(true, "support");
+}
