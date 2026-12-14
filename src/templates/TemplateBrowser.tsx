@@ -5,6 +5,7 @@ import { loadTemplate, searchTemplates, templatesInCategory } from "./registry";
 import { CATEGORY_LABELS, TEMPLATE_CATEGORIES, type TemplateCategory, type TemplateMeta } from "./types";
 import styles from "./TemplateBrowser.module.css";
 import type { Diagram } from "../model/types";
+import { countTemplate } from "../app/usage";
 
 /**
  * Thumbnails are rendered from the template document itself, using the same miniature renderer
@@ -85,8 +86,10 @@ export function TemplateBrowser({ query }: TemplateBrowserProps) {
     // An empty page takes the template directly; anything else is the user's work, and
     // overwriting it without asking would be the one unforgivable outcome here. Lines alone are
     // work too: a page of free lines has no shapes but is not empty.
-    if (page && page.nodes.length === 0 && page.edges.length === 0) store.applyTemplate(template.doc, "into-current");
-    else store.askTemplatePlacement(id);
+    if (page && page.nodes.length === 0 && page.edges.length === 0) {
+      store.applyTemplate(template.doc, "into-current");
+      countTemplate(id);
+    } else store.askTemplatePlacement(id);
   }, []);
 
   const sections = useMemo(

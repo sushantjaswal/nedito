@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useDocStore } from "../model/store";
 import { loadTemplate } from "./registry";
 import styles from "./ApplyTemplateDialog.module.css";
+import { countTemplate } from "../app/usage";
 
 // Shown when the active page already has content, and always from inside a Nested Block. An empty
 // page takes the template directly — asking a question whose answer is obvious is just a click in
@@ -43,7 +44,9 @@ export function ApplyTemplateDialog() {
     async (mode: "new-page" | "replace-page" | "into-nested") => {
       if (!pendingId) return;
       const template = await loadTemplate(pendingId);
-      if (template) useDocStore.getState().applyTemplate(template.doc, mode);
+      if (!template) return;
+      useDocStore.getState().applyTemplate(template.doc, mode);
+      countTemplate(pendingId);
     },
     [pendingId],
   );

@@ -31,6 +31,7 @@ import { useFileDrop } from "./useFileDrop";
 import { useGlobalShortcuts } from "./useGlobalShortcuts";
 import { useSyncTheme } from "./useSyncTheme";
 import { useSyncMotion } from "./useSyncMotion";
+import { useUsageCounts } from "./useUsageCounts";
 
 interface AppShellProps {
   /**
@@ -52,6 +53,7 @@ export function AppShell({ fromShareLink = false }: AppShellProps = {}) {
   useFileDrop();
   useSyncTheme();
   useSyncMotion();
+  useUsageCounts();
 
   return (
     <div className={styles.shell}>

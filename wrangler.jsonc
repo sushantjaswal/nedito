@@ -8,10 +8,19 @@
   "name": "nedito",
   "compatibility_date": "2026-08-25",
   "workers_dev": false,
+  // The worker's own code (worker/index.ts) does one thing: it takes the app's anonymous usage
+  // counts on POST /e. Every other request is the built app, served from the assets below.
+  "main": "worker/index.ts",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Without this, the single-page fallback would answer /e with index.html.
+    "run_worker_first": ["/e"]
   },
+  // Where the counts go: one tally per event, read in the Cloudflare dashboard. The dataset is
+  // created on the first write.
+  "analytics_engine_datasets": [{ "binding": "USAGE", "dataset": "nedito_usage" }],
   // Workers Logs, enabled in the dashboard and kept here because deploys are driven by this file:
   // without it, the next push would silently turn logging back off.
   "observability": {

@@ -1,9 +1,9 @@
-// Preferences, from the app menu. For now one setting — dark mode,
-// which was View ▸ Dark Mode — with room for more. Each is a per-browser preference, never part of
-// a document.
-import { useEffect, useRef } from "react";
+// Preferences, from the app menu: dark mode, diagram motion and the anonymous usage counts. Each
+// is a per-browser preference, never part of a document.
+import { useEffect, useRef, useState } from "react";
 import { useDocStore } from "../model/store";
 import styles from "./PreferencesDialog.module.css";
+import { readUsageEnabled, writeUsageEnabled } from "./usage";
 
 export function PreferencesDialog() {
   const open = useDocStore((s) => s.ui.preferencesOpen);
@@ -13,9 +13,12 @@ export function PreferencesDialog() {
   const motionEnabled = useDocStore((s) => s.ui.motionEnabled);
   const setMotionEnabled = useDocStore((s) => s.setMotionEnabled);
   const firstRef = useRef<HTMLInputElement>(null);
+  // Read when the dialog opens, not kept in the store: nothing on screen depends on it.
+  const [usageOn, setUsageOn] = useState(readUsageEnabled);
 
   useEffect(() => {
     if (!open) return;
+    setUsageOn(readUsageEnabled());
     const back = document.activeElement as HTMLElement | null;
     requestAnimationFrame(() => firstRef.current?.focus());
     const onKey = (e: KeyboardEvent) => {
@@ -51,6 +54,24 @@ export function PreferencesDialog() {
           <span>
             Play diagram motion
             <span className={styles.hint}>Flowing lines and pulsing shapes. Off, they rest still. Your system's reduced-motion setting always wins.</span>
+          </span>
+        </label>
+        <label className={styles.row}>
+          <input
+            type="checkbox"
+            checked={usageOn}
+            onChange={(e) => {
+              writeUsageEnabled(e.target.checked);
+              setUsageOn(e.target.checked);
+            }}
+            data-testid="nd-pref-usage"
+          />
+          <span>
+            Send anonymous usage counts
+            <span className={styles.hint}>
+              A tally of what gets used, like “a template was applied” or “a PNG was exported”. No ID, no cookie, nothing
+              from your diagram. Starts off if your browser sends Global Privacy Control.
+            </span>
           </span>
         </label>
         <div className={styles.footer}>

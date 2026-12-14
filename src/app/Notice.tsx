@@ -3,6 +3,7 @@ import { saveDocument } from "../file/saveDocument";
 import { copyImageWithLiveLink } from "../share/copyImageLink";
 import { useDocStore } from "../model/store";
 import styles from "./Notice.module.css";
+import { countExport } from "./usage";
 
 // A short, dismissible message about something the user just did — "copied", "too large for a
 // link", "the clipboard was blocked". Deliberately not a modal: none of these need an answer
@@ -48,6 +49,7 @@ export function Notice() {
     if (notice.action === "download-doc") {
       saveDocument(store.doc);
       store.noteExport();
+      countExport("nedito");
       dismiss();
       return;
     }

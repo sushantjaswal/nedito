@@ -4,6 +4,7 @@ import { NestedMiniature } from "../nesting/NestedMiniature";
 import { featuredTemplates, loadTemplate } from "./registry";
 import styles from "./EmptyCanvasPanel.module.css";
 import type { Diagram } from "../model/types";
+import { countTemplate } from "../app/usage";
 
 /**
  * A start panel over an empty canvas.
@@ -49,7 +50,9 @@ export function EmptyCanvasPanel() {
   const apply = useCallback(async (id: string) => {
     const template = await loadTemplate(id);
     // The panel only shows on an empty page, viewed at page level, so there is nothing to ask about.
-    if (template) useDocStore.getState().applyTemplate(template.doc, "into-current");
+    if (!template) return;
+    useDocStore.getState().applyTemplate(template.doc, "into-current");
+    countTemplate(id);
   }, []);
 
   // The page, not the level being viewed. These tiles fill a whole page, so it is the page's own

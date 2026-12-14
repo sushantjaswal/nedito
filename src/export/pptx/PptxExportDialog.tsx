@@ -4,6 +4,7 @@ import { downloadBlob } from "../../file/download";
 import { toFilename } from "../../file/saveDocument";
 import { exportPptx } from "./pptxExport";
 import styles from "./PptxExportDialog.module.css";
+import { countExport } from "../../app/usage";
 
 // Phase 3.4's export dialog. Its main job is the honesty the spec asks for: Slide Zoom is a
 // Windows-authored, version-dependent feature, and a user who finds that out from a colleague's
@@ -38,6 +39,7 @@ export function PptxExportDialog() {
       });
       downloadBlob(result.blob, toFilename(store.doc.meta.title, ".pptx"));
       store.noteExport();
+      countExport("pptx");
       close();
       store.showNotice({
         message:
