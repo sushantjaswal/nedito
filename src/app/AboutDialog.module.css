@@ -325,3 +325,24 @@
   font-weight: 600;
   user-select: all;
 }
+
+.feedback {
+  padding: 6px 12px;
+  border: 1px solid var(--nd-color-nest-accent);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--nd-color-nest-deep);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.feedback:hover {
+  background: var(--nd-color-nest-soft-fill);
+}
+
+.feedback:focus-visible {
+  outline: 2px solid var(--nd-color-nest-deep);
+  outline-offset: 2px;
+}

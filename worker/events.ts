@@ -57,7 +57,7 @@ export async function handleUsage(request: Request, env: UsageEnv): Promise<Resp
   const country = (request as Request & { cf?: { country?: unknown } }).cf?.country;
   env.USAGE?.writeDataPoint({
     indexes: [count.event],
-    blobs: [count.event, count.value, typeof country === "string" ? country.slice(0, 2) : "", count.app],
+    blobs: [count.event, count.value, typeof country === "string" ? country.slice(0, 2) : "", count.app, count.text ?? ""],
     doubles: [1],
   });
   return empty(204);

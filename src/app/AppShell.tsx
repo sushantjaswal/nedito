@@ -3,6 +3,8 @@ import { DiagramCanvas } from "../canvas/DiagramCanvas";
 import { ShapeLibrary } from "../library/ShapeLibrary";
 import { CoachMarks } from "../onboarding/CoachMarks";
 import { ExportReminderToast } from "../onboarding/ExportReminderToast";
+import { FeedbackToast } from "../onboarding/FeedbackToast";
+import { useFeedbackPrompt } from "../onboarding/feedbackPrompt";
 import { SampleStrip } from "../onboarding/SampleStrip";
 import { PptxExportDialog } from "../export/pptx/PptxExportDialog";
 import { GifExportDialog } from "../export/gif/GifExportDialog";
@@ -54,6 +56,7 @@ export function AppShell({ fromShareLink = false }: AppShellProps = {}) {
   useSyncTheme();
   useSyncMotion();
   useUsageCounts();
+  useFeedbackPrompt();
 
   return (
     <div className={styles.shell}>
@@ -94,6 +97,7 @@ export function AppShell({ fromShareLink = false }: AppShellProps = {}) {
       <ErrorBoundary area="a dialog">
         <CoachMarks />
         <ExportReminderToast />
+        <FeedbackToast />
         <Notice />
         {!fromShareLink && <RestoreOnLoad />}
         <ShortcutsDialog />

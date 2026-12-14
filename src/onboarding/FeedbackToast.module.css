@@ -1,0 +1,233 @@
+/* The export reminder's corner (ExportReminderToast.module.css says why: clear of the status bar,
+   the page tabs and the zoom bar), a little higher, since the zoom bar's top sits about 106px up.
+   The two never show together: the prompt waits for the reminder to close. */
+.toast {
+  position: fixed;
+  right: 16px;
+  bottom: 116px;
+  z-index: 60;
+  width: 320px;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  padding: 14px 16px;
+  background: var(--nd-panel-bg);
+  border: 1px solid var(--nd-border-color);
+  border-left: 4px solid var(--nd-color-nest-accent);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgb(30 39 51 / 18%);
+  color: var(--nd-color-ink);
+}
+
+.close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--nd-color-muted);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--nd-color-nest-soft-fill);
+  color: var(--nd-color-nest-deep);
+}
+
+.title {
+  margin: 0 28px 4px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.body,
+.bodyLast {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--nd-color-muted);
+}
+
+.bodyLast {
+  margin-bottom: 0;
+}
+
+.pair {
+  display: flex;
+  gap: 8px;
+}
+
+.answer {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  border: 1px solid var(--nd-border-color);
+  border-radius: 6px;
+  background: var(--nd-panel-bg);
+  color: var(--nd-color-ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.answer:hover,
+.chip:hover {
+  border-color: var(--nd-color-nest-accent);
+}
+
+.quiet {
+  margin-top: 8px;
+  padding: 4px 0;
+  border: none;
+  background: transparent;
+  color: var(--nd-color-muted);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.quiet:hover {
+  color: var(--nd-color-ink);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 10px;
+}
+
+.chip,
+.chipOn {
+  padding: 6px 10px;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.chip {
+  border: 1px solid var(--nd-border-color);
+  background: var(--nd-panel-bg);
+  color: var(--nd-color-ink);
+}
+
+.chipOn {
+  border: 1px solid var(--nd-color-nest-accent);
+  background: var(--nd-color-nest-soft-fill);
+  color: var(--nd-color-nest-deep);
+  font-weight: 600;
+}
+
+.label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 11.5px;
+  color: var(--nd-color-muted);
+}
+
+.input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--nd-border-color);
+  border-radius: 6px;
+  background: var(--nd-panel-bg);
+  color: var(--nd-color-ink);
+  font: inherit;
+  font-size: 12px;
+}
+
+.foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.count {
+  font-size: 11px;
+  color: var(--nd-color-muted);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.primary,
+.secondary,
+.primaryLink,
+.secondaryLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pair .primaryLink,
+.pair .secondaryLink,
+.pair .secondary {
+  flex: 1;
+  height: 36px;
+  padding: 0 10px;
+}
+
+.primary,
+.primaryLink {
+  border: 1px solid var(--nd-color-nest-accent);
+  background: var(--nd-color-nest-accent);
+  color: #ffffff;
+}
+
+.primary:hover,
+.primaryLink:hover {
+  background: var(--nd-color-nest-deep);
+  border-color: var(--nd-color-nest-deep);
+}
+
+.primary:disabled {
+  border-color: var(--nd-border-color);
+  background: var(--nd-color-nest-soft-fill);
+  color: var(--nd-color-muted);
+  cursor: default;
+}
+
+.secondary,
+.secondaryLink {
+  border: 1px solid var(--nd-border-color);
+  background: var(--nd-panel-bg);
+  color: var(--nd-color-ink);
+  font-weight: 400;
+}
+
+.answer:focus-visible,
+.chip:focus-visible,
+.chipOn:focus-visible,
+.quiet:focus-visible,
+.close:focus-visible,
+.primary:focus-visible,
+.secondary:focus-visible,
+.primaryLink:focus-visible,
+.secondaryLink:focus-visible,
+.input:focus-visible {
+  outline: 2px solid var(--nd-color-nest-accent);
+  outline-offset: 2px;
+}

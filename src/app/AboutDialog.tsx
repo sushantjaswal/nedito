@@ -13,6 +13,8 @@ import { useEffect, useRef, useState } from "react";
 import { CURRENT_FORMAT_VERSION } from "../file/documentFormat";
 import { useDocStore } from "../model/store";
 import { BRAND, CONTRIBUTING_URL, ISSUES_URL, SPONSOR_URL } from "./brand";
+import { openFeedback } from "./helpActions";
+import { feedbackAvailable } from "./usage";
 import styles from "./AboutDialog.module.css";
 import { APP_VERSION } from "./version";
 
@@ -267,6 +269,13 @@ export function AboutDialog() {
             Email <span className={styles.address} data-testid="nd-about-contact">{BRAND.contact}</span> with bugs, suggestions,
             criticism, or a screenshot of something you&apos;ve made. Replies may take a few days.
           </p>
+          {feedbackAvailable() && (
+            <p>
+              <button type="button" className={styles.feedback} onClick={openFeedback} data-testid="nd-about-feedback">
+                Send feedback…
+              </button>
+            </p>
+          )}
           <p>
             Your diagram stays on your machine either way. Nothing here sends us your work, so if a bug involves a specific
             diagram, export it and attach it yourself.

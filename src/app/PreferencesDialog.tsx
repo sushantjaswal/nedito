@@ -1,8 +1,10 @@
-// Preferences, from the app menu: dark mode, diagram motion and the anonymous usage counts. Each
+// Preferences, from the app menu: dark mode, diagram motion, the anonymous usage counts and the
+// feedback question. Each
 // is a per-browser preference, never part of a document.
 import { useEffect, useRef, useState } from "react";
 import { useDocStore } from "../model/store";
 import styles from "./PreferencesDialog.module.css";
+import { readAskEnabled, writeAskEnabled } from "../onboarding/feedbackPrompt";
 import { readUsageEnabled, writeUsageEnabled } from "./usage";
 
 export function PreferencesDialog() {
@@ -15,10 +17,12 @@ export function PreferencesDialog() {
   const firstRef = useRef<HTMLInputElement>(null);
   // Read when the dialog opens, not kept in the store: nothing on screen depends on it.
   const [usageOn, setUsageOn] = useState(readUsageEnabled);
+  const [askOn, setAskOn] = useState(readAskEnabled);
 
   useEffect(() => {
     if (!open) return;
     setUsageOn(readUsageEnabled());
+    setAskOn(readAskEnabled());
     const back = document.activeElement as HTMLElement | null;
     requestAnimationFrame(() => firstRef.current?.focus());
     const onKey = (e: KeyboardEvent) => {
@@ -72,6 +76,21 @@ export function PreferencesDialog() {
               A tally of what gets used, like “a template was applied” or “a PNG was exported”. No ID, no cookie, nothing
               from your diagram. Starts off if your browser sends Global Privacy Control.
             </span>
+          </span>
+        </label>
+        <label className={styles.row}>
+          <input
+            type="checkbox"
+            checked={askOn}
+            onChange={(e) => {
+              writeAskEnabled(e.target.checked);
+              setAskOn(e.target.checked);
+            }}
+            data-testid="nd-pref-ask-feedback"
+          />
+          <span>
+            Ask me for feedback now and then
+            <span className={styles.hint}>One question, at most once a month, only just after an export. Never on a first visit.</span>
           </span>
         </label>
         <div className={styles.footer}>
